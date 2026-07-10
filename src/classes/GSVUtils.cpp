@@ -148,7 +148,7 @@ std::vector<GSVCompletionData> GSVUtils::getCompletionData() {
 			for (auto fail : fails) {
 				auto failNum = numFromString<int>(fail).unwrapOr(0);
 				percent -= failNum;
-				if (percent > worstFail) worstFail = percent;
+				if (percent < 100 && percent > worstFail) worstFail = percent;
 			}
 		}
 		
