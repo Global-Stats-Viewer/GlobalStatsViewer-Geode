@@ -11,6 +11,38 @@ enum class GSVStatDisplayType {
 	Scientific // idk if we wanna include this one lol
 };
 
+struct GSVCompletionData {
+	int levelID;
+	int attempts;
+	int completionTime;
+	int worstFail;
+	int failCount;
+};
+
+template<>
+struct matjson::Serialize<GSVCompletionData> {
+	static Result<GSVCompletionData> fromJson(matjson::Value const& value) {
+		auto gsvcd = GSVCompletionData{
+			.levelID = value["level-id"].as<int>().unwrapOr(0),
+			.attempts = value["attempts"].as<int>().unwrapOr(0),
+			.completionTime = value["completion-time"].as<int>().unwrapOr(0),
+			.worstFail = value["worst-fail"].as<int>().unwrapOr(0)
+		};
+
+		return Ok(gsvcd);
+	}
+
+	static matjson::Value toJson(GSVCompletionData const& value) {
+		auto obj = matjson::makeObject({
+			{ "level-id", value.levelID },
+			{ "attempts", value.attempts },
+			{ "completion-time", value.completionTime },
+			{ "worst-fail", value.worstFail }
+		});
+		return obj;
+	}
+};
+
 class GSVUtils {
 public:
 	static std::vector<std::string> substring(std::string string, std::string delim);
@@ -20,4 +52,5 @@ public:
 	static void scaleToContentSize(cocos2d::CCNode* node, float width, float height, float minScale = 0.0f);
 	static void scaleToContentWidth(cocos2d::CCNode* node, float width, float minScale = 0.0f);
 	static void scaleToContentHeight(cocos2d::CCNode* node, float height, float minScale = 0.0f);
+	static std::vector<GSVCompletionData> getCompletionData();
 };

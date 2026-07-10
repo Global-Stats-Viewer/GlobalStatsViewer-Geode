@@ -11,16 +11,23 @@ Change this later, this is just for testing stuff and is not at all polished lol
 //other headers
 #include "../classes/GSVLayer.hpp"
 #include <Geode/modify/LeaderboardsLayer.hpp>
+#include "../classes/GSVUtils.hpp"
 
 //geode namespace
 using namespace geode::prelude;
 using namespace cocos2d;
 
 //add button to creator layer
-class $modify(LeaderboardsLayer) {
+class $modify(GSVLeaderboardsLayer, LeaderboardsLayer) {
 
 	static void onModify(auto & self) {
 		static_cast<void>(self.setHookPriority("LeaderboardsLayer::init", -42));
+	}
+
+	void testCallback(CCObject*) {
+		GSVUtils::getCompletionData();
+
+		return;
 	}
 
 	bool init(LeaderboardType p0, LeaderboardStat p1) {
@@ -33,7 +40,7 @@ class $modify(LeaderboardsLayer) {
 		menu->setPosition({ 0, 0 });
 
         auto spr = CircleButtonSprite::create(CCLabelBMFont::create("GSV", "bigFont.fnt"));
-        auto gsvBtn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(GSVLayer::callback));
+        auto gsvBtn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(GSVLeaderboardsLayer::testCallback));
         gsvBtn->setID("gsv-button"_spr);
         gsvBtn->setPosition({ size.width - 50, size.height - 50 });
         gsvBtn->setZOrder(10);
@@ -42,5 +49,13 @@ class $modify(LeaderboardsLayer) {
 		this->addChild(menu);
 
 		return true;
+	}
+
+	void loadCustomLeaderboards() {
+		auto glm = GameLevelManager::sharedState();
+		glm->m_leaderboardManagerDelegate = this;
+
+		auto searchObj = GJSearchObject::create(SearchType::Users, "MochaTheOtter,Patrick61804");
+		glm->getUsers(searchObj);
 	}
 };

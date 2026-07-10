@@ -125,3 +125,46 @@ void GSVUtils::scaleToContentHeight(cocos2d::CCNode* node, float height, float m
 
 	return;
 }
+
+std::vector<GSVCompletionData> GSVUtils::getCompletionData() {
+	auto res = std::vector<GSVCompletionData>();
+
+	// check completed levels in player's save file
+    auto gsm = GameStatsManager::sharedState();
+	auto glm = GameLevelManager::sharedState();
+
+	for (auto obj : glm->getCompletedLevels(true)->asExt()) {
+		GJGameLevel* level = static_cast<GJGameLevel*>(obj);
+
+		if (!gsm->hasCompletedOnlineLevel(level->m_levelID.value()) || level->m_stars.value() == 0) continue;
+
+		// calculate worst fail for non-platformer levels
+		auto worstFail = 0;
+		if (!level->isPlatformer() && level->m_personalBests != "") {
+			auto percent = level->m_newNormalPercent2.value();
+			auto fails = substring(level->m_personalBests, ",");
+			std::reverse(fails.begin(), fails.end());
+
+			for (auto fail : fails) {
+				auto failNum = numFromString<int>(fail).unwrapOr(0);
+				percent -= failNum;
+				if (percent > worstFail) worstFail = percent;
+			}
+		}
+		
+		auto levelID = level->m_levelID.value();
+		auto attempts = level->m_attempts.value();
+		auto completionTime = (level->isPlatformer()) ? level->m_bestTime : 0;
+
+		log::info("level: {}, id: {}, attempts: {}, worst fail: {}, completion time: {}", (level->m_levelName != "") ? level->m_levelName : "Unknown", levelID, attempts, worstFail, completionTime);
+
+		res.push_back(GSVCompletionData{
+			.levelID = levelID,
+			.attempts = attempts,
+			.completionTime = completionTime,
+			.worstFail = worstFail
+		});
+	}
+	
+	return res;
+}
