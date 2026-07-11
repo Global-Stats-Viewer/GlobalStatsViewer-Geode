@@ -183,7 +183,7 @@ matjson::Value GSVUtils::getCompletionData() {
 						auto best = linkedData["currentBest"].as<int>().unwrapOr(0);
 						auto newBests = linkedData["newBests"].as<std::vector<int>>().unwrapOr(std::vector<int>());
 						if (best < 100 && best >= worstFail) worstFail = best;
-						else worstFail = (newBests.size() > 1 && newBests[newBests.size() - 2] >= worstFail) ? newBests[newBests.size() - 2] : 0; // get second to last best since 100% is last
+						else worstFail = (newBests.size() > 1 && newBests[newBests.size() - 2] >= worstFail) ? newBests[newBests.size() - 2] : worstFail; // get second to last best since 100% is last
 					}
 				}
 
@@ -191,7 +191,7 @@ matjson::Value GSVUtils::getCompletionData() {
 					auto best = data["currentBest"].as<int>().unwrapOr(0);
 					auto newBests = data["newBests"].as<std::vector<int>>().unwrapOr(std::vector<int>());
 					if (best < 100 && best >= worstFail) worstFail = best;
-					else worstFail = (newBests.size() > 1 && newBests[newBests.size() - 2] >= worstFail) ? newBests[newBests.size() - 2] : 0; // get second to last best since 100% is last
+					else worstFail = (newBests.size() > 1 && newBests[newBests.size() - 2] >= worstFail) ? newBests[newBests.size() - 2] : worstFail; // get second to last best since 100% is last
 				}
 			}
 		}
