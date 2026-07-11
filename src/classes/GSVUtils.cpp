@@ -126,12 +126,8 @@ void GSVUtils::scaleToContentHeight(cocos2d::CCNode* node, float height, float m
 	return;
 }
 
-matjson::Value GSVUtils::getCompletionData() {
-	auto nonDemons = std::vector<int>();
-	auto demons = std::vector<matjson::Value>();
-	auto daily = std::vector<matjson::Value>();
-	auto weekly = std::vector<matjson::Value>();
-	auto gauntlet = std::vector<matjson::Value>();
+std::vector<GSVCompletionData> GSVUtils::getCompletionData() {
+	auto res = std::vector<GSVCompletionData>();
 
 	// check completed levels in player's save file
     auto gsm = GameStatsManager::sharedState();
@@ -141,13 +137,6 @@ matjson::Value GSVUtils::getCompletionData() {
 		GJGameLevel* level = static_cast<GJGameLevel*>(obj);
 
 		if (!gsm->hasCompletedOnlineLevel(level->m_levelID.value()) || level->m_stars.value() == 0) continue;
-
-		// non-demons should only return id
-		if (level->m_stars.value() < 10) {
-			log::info("level: {}, id: {}", (level->m_levelName != "") ? level->m_levelName : "???", level->m_levelID.value());
-			nonDemons.push_back(level->m_levelID.value());
-			continue;
-		}
 
 		auto levelID = level->m_levelID.value();
 		auto attempts = level->m_attempts.value();
@@ -201,7 +190,8 @@ matjson::Value GSVUtils::getCompletionData() {
 		} else {
 			log::info("level: {}, id: {}, attempts: {}, worst fail: {}", (level->m_levelName != "") ? level->m_levelName : "???", levelID, attempts, worstFail);
 		}
-		demons.push_back(GSVCompletionData{
+		
+		res.push_back(GSVCompletionData{
 			.levelID = levelID,
 			.attempts = attempts,
 			.completionTime = completionTime,
@@ -209,8 +199,5 @@ matjson::Value GSVUtils::getCompletionData() {
 		});
 	}
 
-	return matjson::makeObject({
-		{ "non-demons", nonDemons },
-		{ "demons", demons }
-	});
+	return res;
 }

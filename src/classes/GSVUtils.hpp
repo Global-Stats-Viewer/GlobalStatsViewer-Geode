@@ -52,5 +52,5 @@ public:
 	static void scaleToContentSize(cocos2d::CCNode* node, float width, float height, float minScale = 0.0f);
 	static void scaleToContentWidth(cocos2d::CCNode* node, float width, float minScale = 0.0f);
 	static void scaleToContentHeight(cocos2d::CCNode* node, float height, float minScale = 0.0f);
-	static matjson::Value getCompletionData();
+	static std::vector<GSVCompletionData> getCompletionData();
 };
