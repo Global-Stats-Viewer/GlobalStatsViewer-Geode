@@ -126,8 +126,12 @@ void GSVUtils::scaleToContentHeight(cocos2d::CCNode* node, float height, float m
 	return;
 }
 
-std::vector<GSVCompletionData> GSVUtils::getCompletionData() {
-	auto res = std::vector<GSVCompletionData>();
+matjson::Value GSVUtils::getCompletionData() {
+	auto nonDemons = std::vector<int>();
+	auto demons = std::vector<matjson::Value>();
+	auto daily = std::vector<matjson::Value>();
+	auto weekly = std::vector<matjson::Value>();
+	auto gauntlet = std::vector<matjson::Value>();
 
 	// check completed levels in player's save file
     auto gsm = GameStatsManager::sharedState();
@@ -138,8 +142,19 @@ std::vector<GSVCompletionData> GSVUtils::getCompletionData() {
 
 		if (!gsm->hasCompletedOnlineLevel(level->m_levelID.value()) || level->m_stars.value() == 0) continue;
 
-		// calculate worst fail for non-platformer levels
+		// non-demons should only return id
+		if (level->m_stars.value() < 10) {
+			log::info("level: {}, id: {}", (level->m_levelName != "") ? level->m_levelName : "???", level->m_levelID.value());
+			nonDemons.push_back(level->m_levelID.value());
+			continue;
+		}
+
+		auto levelID = level->m_levelID.value();
+		auto attempts = level->m_attempts.value();
+		auto completionTime = (level->isPlatformer()) ? level->m_bestTime : 0;
 		auto worstFail = 0;
+
+		// calculate worst fail for non-platformer levels
 		if (!level->isPlatformer() && level->m_personalBests != "") {
 			auto percent = level->m_newNormalPercent2.value();
 			auto fails = substring(level->m_personalBests, ",");
@@ -148,23 +163,41 @@ std::vector<GSVCompletionData> GSVUtils::getCompletionData() {
 			for (auto fail : fails) {
 				auto failNum = numFromString<int>(fail).unwrapOr(0);
 				percent -= failNum;
-				if (percent < 100 && percent > worstFail) worstFail = percent;
+				if (percent > -1 && percent < 100 && percent > worstFail) worstFail = percent;
 			}
 		}
-		
-		auto levelID = level->m_levelID.value();
-		auto attempts = level->m_attempts.value();
-		auto completionTime = (level->isPlatformer()) ? level->m_bestTime : 0;
 
-		log::info("level: {}, id: {}, attempts: {}, worst fail: {}, completion time: {}", (level->m_levelName != "") ? level->m_levelName : "Unknown", levelID, attempts, worstFail, completionTime);
+		if (Loader::get()->isModLoaded("elohmrow.death_tracker")) {
+			// if death tracker is loaded, we can get more accurate info
+			auto saveDir = Loader::get()->getLoadedMod("elohmrow.death_tracker")->getSaveDir();
+			if (std::filesystem::exists(saveDir / "levels" / fmt::format("{}.json", levelID))) {
+				auto data = file::readJson(saveDir / "levels" / fmt::format("{}.json", levelID)).unwrapOr(matjson::Value());
+				attempts = (data["attempts"].as<int>().unwrapOr(attempts) > 0) ? data["attempts"].as<int>().unwrapOr(attempts) : attempts;
 
-		res.push_back(GSVCompletionData{
+				if (!level->isPlatformer()) {
+					auto best = data["currentBest"].as<int>().unwrapOr(0);
+					auto newBests = data["newBests"].as<std::vector<int>>().unwrapOr(std::vector<int>());
+					if (best < 100 && best >= worstFail) worstFail = best;
+					else worstFail = (newBests.size() > 1 && newBests[newBests.size() - 2] >= worstFail) ? newBests[newBests.size() - 2] : 0; // get second to last best since 100% is last
+				}
+			}
+		}
+
+		if (level->isPlatformer()) {
+			log::info("level: {}, id: {}, attempts: {}, completion time: {}", (level->m_levelName != "") ? level->m_levelName : "???", levelID, attempts, completionTime);
+		} else {
+			log::info("level: {}, id: {}, attempts: {}, worst fail: {}", (level->m_levelName != "") ? level->m_levelName : "???", levelID, attempts, worstFail);
+		}
+		demons.push_back(GSVCompletionData{
 			.levelID = levelID,
 			.attempts = attempts,
 			.completionTime = completionTime,
 			.worstFail = worstFail
 		});
 	}
-	
-	return res;
+
+	return matjson::makeObject({
+		{ "non-demons", nonDemons },
+		{ "demons", demons }
+	});
 }
