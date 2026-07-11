@@ -169,10 +169,23 @@ matjson::Value GSVUtils::getCompletionData() {
 
 		if (Loader::get()->isModLoaded("elohmrow.death_tracker")) {
 			// if death tracker is loaded, we can get more accurate info
-			auto saveDir = Loader::get()->getLoadedMod("elohmrow.death_tracker")->getSaveDir();
-			if (std::filesystem::exists(saveDir / "levels" / fmt::format("{}.json", levelID))) {
-				auto data = file::readJson(saveDir / "levels" / fmt::format("{}.json", levelID)).unwrapOr(matjson::Value());
-				attempts = (data["attempts"].as<int>().unwrapOr(attempts) > 0) ? data["attempts"].as<int>().unwrapOr(attempts) : attempts;
+			if (std::filesystem::exists(dirs::getGeodeDir() / "deathtracker" / std::to_string(levelID))) {
+				auto data = file::readJson(dirs::getGeodeDir() / "deathtracker" / std::to_string(levelID) / "general.dt").unwrapOr(matjson::Value());
+				auto meta = file::readJson(dirs::getGeodeDir() / "deathtracker" / std::to_string(levelID) / "metadata").unwrapOr(matjson::Value());
+				
+				attempts = (meta["attempts"].as<int>().unwrapOr(attempts) > 0) ? meta["attempts"].as<int>().unwrapOr(attempts) : attempts;
+
+				for (auto lvl : meta["LinkedLevels"].as<std::vector<std::string>>().unwrapOr(std::vector<std::string>())) {
+					auto linkedData = file::readJson(dirs::getGeodeDir() / "deathtracker" / lvl / "general.dt").unwrapOr(matjson::Value());
+					auto linkedMeta = file::readJson(dirs::getGeodeDir() / "deathtracker" / lvl / "metadata").unwrapOr(matjson::Value());
+					attempts += linkedMeta["attempts"].as<int>().unwrapOr(0);
+					if (!level->isPlatformer()) {
+						auto best = linkedData["currentBest"].as<int>().unwrapOr(0);
+						auto newBests = linkedData["newBests"].as<std::vector<int>>().unwrapOr(std::vector<int>());
+						if (best < 100 && best >= worstFail) worstFail = best;
+						else worstFail = (newBests.size() > 1 && newBests[newBests.size() - 2] >= worstFail) ? newBests[newBests.size() - 2] : 0; // get second to last best since 100% is last
+					}
+				}
 
 				if (!level->isPlatformer()) {
 					auto best = data["currentBest"].as<int>().unwrapOr(0);
