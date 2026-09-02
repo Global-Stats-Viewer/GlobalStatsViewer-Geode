@@ -1,20 +1,32 @@
 {
-    "geode": "5.8.2",
-    "gd": {
-        "android": "2.2081",
-        "win": "2.2081",
-        "mac": "2.2081",
-        "ios": "2.2081"
+	"geode": "5.10.1",
+	"gd": {
+		"win": "2.2081",
+		"android": "2.2081",
+		"mac": "2.2081",
+		"ios": "2.2081"
+	},
+	"id": "gsv.integrated-stats-viewer",
+	"name": "Integrated Stats Viewer",
+	"version": "v1.0.0",
+	"developer": "Global Stats Viewer",
+	"description": "Geode implementation of Global Stats Viewer",
+    "links": {
+        "community": "https://discord.gg/MU4Rpc6xbJ",
+        "homepage": "https://globalstatsviewer.com/"
     },
-    "version": "v2.0.0",
-    "id": "hiimjustin000.integrated_demonlist",
-    "name": "Integrated Demonlist & Stats",
-    "developers": ["hiimjasmine00", "ItsMochaTheOtter", "TechStudent10"],
-    "description": "AREDL, Pemonlist, and GSV integration",
+    "dependencies": {
+        "geode.node-ids": ">=v1.23.3"
+    },
+    "tags": [
+        "online",
+        "enhancement",
+        "utility",
+        "interface",
+        "customization"
+    ],
     "resources": {
         "files": [
-            "resources/*.frag",
-            "resources/*.vert",
             "resources/profile-rankings/*.plist"
         ],
         "sprites": [
@@ -42,33 +54,11 @@
         }
     },
     "settings": {
-        "enable-rank": {
-            "name": "Enable Demon Ranking Text",
-            "description": "Whether or not to display the demon ranking text.",
-            "type": "bool",
-            "default": true
-        },
-        "white-rank": {
-            "name": "White Demon Ranking Text",
-            "description": "Whether or not to display the demon ranking text in white.",
-            "type": "bool",
-            "enable-if": "enable-rank",
-            "default": false
-        }
-    },
-    "dependencies": {
-        "geode.node-ids": ">=v1.23.3"
-    },
-    "links": {
-        "community": "https://discord.gg/QVKmbvBXA7",
-        "source": "https://github.com/hiimjasmine00/IntegratedDemonlist",
-        "homepage": "https://www.hiimjasmine00.com"
-    },
-    "tags": [
-        "content",
-        "enhancement",
-        "interface",
-        "online",
-        "utility"
-    ]
+        "compact-demon-filter": {
+			"name": "Compact Demon Filter",
+			"description": "Compacts the Demon filters, similar to GDBrowser.",
+			"type": "bool",
+			"default": true
+		}
+    }
 }
