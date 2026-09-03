@@ -6,8 +6,8 @@
 		"mac": "2.2081",
 		"ios": "2.2081"
 	},
-	"id": "gsv.integrated-stats-viewer",
-	"name": "Integrated Stats Viewer",
+	"id": "gsv.global-stats-viewer",
+	"name": "Global Stats Viewer",
 	"version": "v1.0.0",
 	"developer": "Global Stats Viewer",
 	"description": "Geode implementation of Global Stats Viewer",
