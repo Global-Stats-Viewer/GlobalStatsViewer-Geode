@@ -156,7 +156,7 @@ std::vector<GSVCompletionData> GSVUtils::getCompletionData() {
 			}
 		}
 
-		if (Loader::get()->isModLoaded("elohmrow.death_tracker")) {
+		/*if (Loader::get()->isModLoaded("elohmrow.death_tracker")) {
 			// if death tracker is loaded, we can get more accurate info
 			if (std::filesystem::exists(dirs::getGeodeDir() / "deathtracker" / std::to_string(levelID))) {
 				auto data = file::readJson(dirs::getGeodeDir() / "deathtracker" / std::to_string(levelID) / "general.dt").unwrapOr(matjson::Value());
@@ -183,7 +183,7 @@ std::vector<GSVCompletionData> GSVUtils::getCompletionData() {
 					else worstFail = (newBests.size() > 1 && newBests[newBests.size() - 2] >= worstFail) ? newBests[newBests.size() - 2] : worstFail; // get second to last best since 100% is last
 				}
 			}
-		}
+		}*/
 
 		if (level->isPlatformer()) {
 			log::info("level: {}, id: {}, attempts: {}, completion time: {}", (level->m_levelName != "") ? level->m_levelName : "???", levelID, attempts, completionTime);

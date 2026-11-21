@@ -726,10 +726,10 @@ void GSVLayer::onLoadUsersFinished(matjson::Value const& data) {
 	m_searchInput->setString(searchQuery.c_str());
 	m_searchInput->setAnchorPoint({ 0.f, 0.5f });
     m_searchInput->setPosition({ 7.0f, 15.0f });
-    m_searchInput->setTextAlign(TextInputAlign::Left);
-    auto inputNode = m_searchInput->getInputNode();
-    inputNode->setLabelPlaceholderScale(0.53f);
-    inputNode->setMaxLabelScale(0.53f);
+    m_searchInput->setAlignment(Label::Alignment::Left);
+    //auto inputNode = m_searchInput->get
+    m_searchInput->setPlaceholderScale(0.53f);
+    //m_searchInput->setMaxLabelScale(0.53f);
     m_searchInput->setScale(0.75f);
     m_searchInput->setID("search-input");
     searchMenu->addChild(m_searchInput);
