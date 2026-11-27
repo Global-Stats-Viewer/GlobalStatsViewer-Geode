@@ -22,8 +22,6 @@ void GSVLayer::callback(CCObject*) {
 	scene->addChild(gsvLayer);
 
 	CCDirector::sharedDirector()->pushScene(CCTransitionFade::create(0.5f, scene)); // push transition
-
-	return;
 }
 
 void GSVLayer::keyBackClicked() {

@@ -1,0 +1,38 @@
+BasedOnStyle: Google
+
+NamespaceIndentation: All
+CommentPragmas: "^"
+FixNamespaceComments: false
+
+SortIncludes:
+  Enabled: false
+IncludeBlocks: Preserve
+
+IndentAccessModifiers: false
+
+BreakBeforeBinaryOperators: None
+BreakBeforeTernaryOperators: false
+AlignAfterOpenBracket: BlockIndent
+BinPackArguments: false
+BinPackParameters: BinPack
+
+BreakConstructorInitializers: AfterColon
+ConstructorInitializerAllOnOneLineOrOnePerLine: true
+ConstructorInitializerIndentWidth: 4
+
+AllowShortIfStatementsOnASingleLine: OnlyFirstIf
+AllowShortCaseLabelsOnASingleLine: true
+
+IndentWidth: 4
+ColumnLimit: 0
+AccessModifierOffset: -4
+
+BreakBeforeBraces: Attach
+PointerAlignment: Left
+
+AlwaysBreakAfterReturnType: None
+AlwaysBreakAfterDefinitionReturnType: None
+AlwaysBreakBeforeMultilineStrings: true
+
+Cpp11BracedListStyle: Block
+RemoveSemicolon: true

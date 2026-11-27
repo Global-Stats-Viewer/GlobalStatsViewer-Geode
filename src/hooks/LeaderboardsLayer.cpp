@@ -19,43 +19,42 @@ using namespace cocos2d;
 
 //add button to creator layer
 class $modify(GSVLeaderboardsLayer, LeaderboardsLayer) {
+    static void onModify(auto& self) {
+        static_cast<void>(self.setHookPriority("LeaderboardsLayer::init", -42));
+    }
 
-	static void onModify(auto & self) {
-		static_cast<void>(self.setHookPriority("LeaderboardsLayer::init", -42));
-	}
+    void testCallback(CCObject*) {
+        GSVUtils::getCompletionData();
 
-	void testCallback(CCObject*) {
-		GSVUtils::getCompletionData();
+        return;
+    }
 
-		return;
-	}
+    bool init(LeaderboardType p0, LeaderboardStat p1) {
+        if (!LeaderboardsLayer::init(p0, p1)) return false;
 
-	bool init(LeaderboardType p0, LeaderboardStat p1) {
-		if (!LeaderboardsLayer::init(p0, p1)) return false;
-		
         auto size = CCDirector::sharedDirector()->getWinSize();
 
-		//add a button that opens the GSV menu
-		auto menu = CCMenu::create();
-		menu->setPosition({ 0, 0 });
+        //add a button that opens the GSV menu
+        auto menu = CCMenu::create();
+        menu->setPosition({ 0, 0 });
 
         auto spr = CircleButtonSprite::create(CCLabelBMFont::create("GSV", "bigFont.fnt"));
-        auto gsvBtn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(GSVLeaderboardsLayer::testCallback));
+        auto gsvBtn = CCMenuItemExt::createSpriteExtra(spr, [](auto) { GSVLayer::callback(nullptr); });
         gsvBtn->setID("gsv-button"_spr);
         gsvBtn->setPosition({ size.width - 50, size.height - 50 });
         gsvBtn->setZOrder(10);
-		
+
         menu->addChild(gsvBtn);
-		this->addChild(menu);
+        this->addChild(menu);
 
-		return true;
-	}
+        return true;
+    }
 
-	void loadCustomLeaderboards() {
-		auto glm = GameLevelManager::sharedState();
-		glm->m_leaderboardManagerDelegate = this;
+    void loadCustomLeaderboards() {
+        auto glm = GameLevelManager::sharedState();
+        glm->m_leaderboardManagerDelegate = this;
 
-		auto searchObj = GJSearchObject::create(SearchType::Users, "MochaTheOtter,Patrick61804");
-		glm->getUsers(searchObj);
-	}
+        auto searchObj = GJSearchObject::create(SearchType::Users, "MochaTheOtter,Patrick61804");
+        glm->getUsers(searchObj);
+    }
 };

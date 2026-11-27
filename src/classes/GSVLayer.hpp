@@ -39,7 +39,7 @@ protected:
 public:
 	static GSVLayer* create(); //to create the layer
 
-	void callback(CCObject*);
+	static void callback(CCObject*);
 
 	void reload(CCObject*);
 
