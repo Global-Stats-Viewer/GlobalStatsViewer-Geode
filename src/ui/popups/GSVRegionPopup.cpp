@@ -6,7 +6,7 @@
 #include <Geode/utils/JsonValidation.hpp>
 #include <Geode/loader/Event.hpp>
 
-#include "../classes/GSVUtils.hpp"
+#include "../../GSVUtils.hpp"
 #include "GSVFilterPopup.hpp"
 #include "GSVRegionPopup.hpp"
 
@@ -30,7 +30,7 @@ bool GSVRegionPopup::init() {
 
     m_searchInput = TextInput::create(200.f, "", "bigFont.fnt");
     m_searchInput->setPlaceholder("Search...");
-    m_searchInput->setCallback([this](const std::string& text) {this->onUpdate(text);});
+    m_searchInput->setCallback([this](const std::string& text) { this->onUpdate(text); });
     m_searchInput->setID("search-input");
     searchMenu->addChild(m_searchInput);
 
@@ -41,34 +41,34 @@ bool GSVRegionPopup::init() {
     m_mainLayer->addChild(searchMenu);
 
     m_loadCircle = LoadingCircle::create();
-	m_loadCircle->m_parentLayer = this;
-	m_loadCircle->show();
+    m_loadCircle->m_parentLayer = this;
+    m_loadCircle->show();
 
     auto req = web::WebRequest();
     std::string dataURL = (m_useSubdivisions ? "https://api.globalstatsviewer.com/api/getsubdivisions" : "https://api.globalstatsviewer.com/api/getcountries");
-	m_listener.spawn(
+    m_listener.spawn(
         req.get(dataURL),
         [&](web::WebResponse value) {
-			if (value.ok() && value.json().isOk() && !value.json().isErr()) {
-				m_data = value.json().unwrapOrDefault();
+            if (value.ok() && value.json().isOk() && !value.json().isErr()) {
+                m_data = value.json().unwrapOrDefault();
 
-				m_loadCircle->fadeAndRemove();
-				m_isLoaded = true;
-				log::info("Country Data loaded!");
+                m_loadCircle->fadeAndRemove();
+                m_isLoaded = true;
+                log::info("Country Data loaded!");
 
-				onUpdate("");
-			}
-			else {
-				m_loadCircle->fadeAndRemove();
+                onUpdate("");
+            } else {
+                m_loadCircle->fadeAndRemove();
 
-				FLAlertLayer::create(
-					"ERROR",
-					fmt::format("Something went wrong...\nCode: {}", value.code()).c_str(),
-					"OK"
-				)->show();
+                FLAlertLayer::create(
+                    "ERROR",
+                    fmt::format("Something went wrong...\nCode: {}", value.code()).c_str(),
+                    "OK"
+                )
+                    ->show();
 
-				this->removeMeAndCleanup();
-			}
+                this->removeMeAndCleanup();
+            }
         }
     );
 
@@ -96,7 +96,7 @@ void GSVRegionPopup::onUpdate(const std::string& text) {
         std::string displayName = i["display_name"].asString().unwrapOr("???");
         int id = i["id"].asInt().unwrapOr(0);
         std::string name = i["name"].asString().unwrapOr("");
-        std::string host = ""; // for subdivisions
+        std::string host = "";  // for subdivisions
 
         if (m_useSubdivisions) {
             code = i["abbrev"].asString().unwrapOr("");
@@ -128,7 +128,7 @@ void GSVRegionPopup::onUpdate(const std::string& text) {
         label->setID("region-label");
         cell->addChild(label);
 
-        auto flagSpr = LazySprite::create({20.f, 20.f}, false);
+        auto flagSpr = LazySprite::create({ 20.f, 20.f }, false);
         flagSpr->initWithSpriteFrameName(Mod::get()->expandSpriteName(fmt::format("{}.png", codeLower)).data());
         flagSpr->setAutoResize(false);
         flagSpr->setLoadCallback([flagSpr](Result<> res) {
@@ -139,7 +139,7 @@ void GSVRegionPopup::onUpdate(const std::string& text) {
                 flagSpr->initWithSpriteFrameName("unknown-flag.png"_spr);
             }
         });
-        flagSpr->setPosition({5.f, cell->getContentHeight() / 2.f});
+        flagSpr->setPosition({ 5.f, cell->getContentHeight() / 2.f });
         flagSpr->setScale(0.75f);
         flagSpr->setAnchorPoint({ 0.f, 0.5f });
         flagSpr->setID("region-flag");
@@ -177,7 +177,7 @@ void GSVRegionPopup::onUpdate(const std::string& text) {
 
         cells->addObject(cell);
     }
-    
+
     //create list view
     m_list = ListView::create(cells, 30.f, 300.f, 180.f);
     m_list->setPosition(10.f, 15.f);
@@ -190,14 +190,14 @@ GSVRegionPopup* GSVRegionPopup::create(bool useSubdivisions, std::string country
     auto ret = new GSVRegionPopup();
     ret->m_useSubdivisions = useSubdivisions;
     ret->m_countryCode = countryCode;
-	if (ret && ret->init()) {
-		ret->autorelease();
-		return ret;
-	}
-	CC_SAFE_DELETE(ret);
-	return nullptr;
+    if (ret && ret->init()) {
+        ret->autorelease();
+        return ret;
+    }
+    CC_SAFE_DELETE(ret);
+    return nullptr;
 }
 
 GSVRegionPopup::~GSVRegionPopup() {
-	this->removeAllChildrenWithCleanup(true);
+    this->removeAllChildrenWithCleanup(true);
 }

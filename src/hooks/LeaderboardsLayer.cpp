@@ -9,9 +9,9 @@ Change this later, this is just for testing stuff and is not at all polished lol
 #include <Geode/Geode.hpp>
 
 //other headers
-#include "../classes/GSVLayer.hpp"
+#include "../ui/GSVLayer.hpp"
 #include <Geode/modify/LeaderboardsLayer.hpp>
-#include "../classes/GSVUtils.hpp"
+#include "../GSVUtils.hpp"
 
 //geode namespace
 using namespace geode::prelude;

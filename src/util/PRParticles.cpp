@@ -12,7 +12,6 @@ Moved particles to .plist files instead of all of it being built here
 */
 
 CCParticleSystem* PRParticles::trophyGeneral(ccColor3B color, int numParticles) {
-
     auto dict = CCDictionary::createWithContentsOfFileThreadSafe("rankingParticles.plist"_spr);
     float col_r = color.r / 255.f;
     float col_g = color.g / 255.f;

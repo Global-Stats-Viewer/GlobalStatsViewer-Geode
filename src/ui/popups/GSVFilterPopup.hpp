@@ -5,12 +5,12 @@ using namespace geode::prelude;
 
 class GSVFilterPopup : public Popup {
 protected:
-	bool init() override;
+    bool init() override;
     virtual ~GSVFilterPopup();
-	CCLayer* m_mainLayer;
-	CCMenu* m_filtersMenu;
+    CCLayer* m_mainLayer;
+    CCMenu* m_filtersMenu;
     CCArrayExt<CCNode*> m_filterItems;
-	CCMenuItemSpriteExtra* m_apply;
+    CCMenuItemSpriteExtra* m_apply;
     CCMenuItemSpriteExtra* m_reset;
 
     int m_filter = 0;
@@ -20,13 +20,13 @@ protected:
     bool m_useSecondCountry = false;
 
 public:
-	static GSVFilterPopup* create();
+    static GSVFilterPopup* create();
 
     void onSelectFilter(CCObject*);
-	void onApply(CCObject*);
+    void onApply(CCObject*);
     void resetFilters(CCObject*);
     void onToggleGlobal(CCObject*);
     void onCountrySelect(CCObject*);
     void onSubdivisionSelect(CCObject*);
-    void updateCountry(); // called by the country popup to change the sprites
+    void updateCountry();  // called by the country popup to change the sprites
 };

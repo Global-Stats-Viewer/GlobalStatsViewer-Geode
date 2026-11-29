@@ -3,25 +3,24 @@
 #include <Geode/loader/Loader.hpp>
 #include <matjson.hpp>
 
-#include "../classes/GSVUtils.hpp"
-#include "../classes/PRParticles.hpp"
+#include "../GSVUtils.hpp"
+#include "../util/PRParticles.hpp"
 #include "Geode/utils/web.hpp"
 
 using namespace geode::prelude;
 
 class $modify(PRProfilePage, ProfilePage) {
-
-    static void onModify(auto &self) {
+    static void onModify(auto& self) {
         self.setHookPriority("ProfilePage::loadPageFromUserInfo", -1);
     }
 
     struct Fields {
         bool m_hasBeenOpened = false;
-    
-        ccColor3B m_cColor = {0, 0, 0};
-        ccColor3B m_gColor = {0, 0, 0};
-        ccColor3B m_dColor = {0, 0, 0};
-        ccColor3B m_mColor = {0, 0, 0};
+
+        ccColor3B m_cColor = { 0, 0, 0 };
+        ccColor3B m_gColor = { 0, 0, 0 };
+        ccColor3B m_dColor = { 0, 0, 0 };
+        ccColor3B m_mColor = { 0, 0, 0 };
 
         CCSprite* m_cTrophy = nullptr;
         CCSprite* m_gTrophy = nullptr;
@@ -55,87 +54,21 @@ class $modify(PRProfilePage, ProfilePage) {
 
         // CONSTS
         const std::vector<matjson::Value> RANKS = {
-            matjson::makeObject({
-                {"position", 10000},
-                {"color", ccColor3B{ 156, 156, 156 }},
-                {"particle-count", -1},
-                {"extra-particle-count", -1},
-                {"sparkle-count", -1}
-            }),
-            matjson::makeObject({
-                {"position", 5000},
-                {"color", ccColor3B{ 157, 102, 243 }},
-                {"particle-count", -1},
-                {"extra-particle-count", -1},
-                {"sparkle-count", -1}
-            }),
-            matjson::makeObject({
-                {"position", 2500},
-                {"color", ccColor3B{ 19, 193, 175 }},
-                {"particle-count", -1},
-                {"extra-particle-count", -1},
-                {"sparkle-count", -1}
-            }),
-            matjson::makeObject({
-                {"position", 1000},
-                {"color", ccColor3B{ 255, 106, 0 }},
-                {"particle-count", -1},
-                {"extra-particle-count", -1},
-                {"sparkle-count", -1}
-            }),
-            matjson::makeObject({
-                {"position", 500},
-                {"color", ccColor3B{ 185, 0, 179 }},
-                {"particle-count", 7},
-                {"extra-particle-count", -1},
-                {"sparkle-count", -1}
-            }),
-            matjson::makeObject({
-                {"position", 200},
-                {"color", ccColor3B{ 26, 160, 255 }},
-                {"particle-count", 8},
-                {"extra-particle-count", -1},
-                {"sparkle-count", -1}
-            }),
-            matjson::makeObject({
-                {"position", 100},
-                {"color", ccColor3B{ 23, 196, 0 }},
-                {"particle-count", 9},
-                {"extra-particle-count", -1},
-                {"sparkle-count", -1}
-            }),
-            matjson::makeObject({
-                {"position", 50},
-                {"color", ccColor3B{ 255, 157, 0 }},
-                {"particle-count", 10},
-                {"extra-particle-count", 15},
-                {"sparkle-count", -1}
-            }),
-            matjson::makeObject({
-                {"position", 10},
-                {"color", ccColor3B{ 255, 255, 255 }},
-                {"particle-count", 11},
-                {"extra-particle-count", 20},
-                {"sparkle-count", 2}
-            }),
-            matjson::makeObject({
-                {"position", 1},
-                {"color", ccColor3B{ 255, 221, 0 }},
-                {"particle-count", 12},
-                {"extra-particle-count", 25},
-                {"sparkle-count", 3}
-            }),
-            matjson::makeObject({
-                {"position", -1},
-                {"color", ccColor3B{ 0, 255, 255 }},
-                {"particle-count", 13},
-                {"extra-particle-count", 30},
-                {"sparkle-count", 4}
-            })
+            matjson::makeObject({ { "position", 10000 }, { "color", ccColor3B{ 156, 156, 156 } }, { "particle-count", -1 }, { "extra-particle-count", -1 }, { "sparkle-count", -1 } }),
+            matjson::makeObject({ { "position", 5000 }, { "color", ccColor3B{ 157, 102, 243 } }, { "particle-count", -1 }, { "extra-particle-count", -1 }, { "sparkle-count", -1 } }),
+            matjson::makeObject({ { "position", 2500 }, { "color", ccColor3B{ 19, 193, 175 } }, { "particle-count", -1 }, { "extra-particle-count", -1 }, { "sparkle-count", -1 } }),
+            matjson::makeObject({ { "position", 1000 }, { "color", ccColor3B{ 255, 106, 0 } }, { "particle-count", -1 }, { "extra-particle-count", -1 }, { "sparkle-count", -1 } }),
+            matjson::makeObject({ { "position", 500 }, { "color", ccColor3B{ 185, 0, 179 } }, { "particle-count", 7 }, { "extra-particle-count", -1 }, { "sparkle-count", -1 } }),
+            matjson::makeObject({ { "position", 200 }, { "color", ccColor3B{ 26, 160, 255 } }, { "particle-count", 8 }, { "extra-particle-count", -1 }, { "sparkle-count", -1 } }),
+            matjson::makeObject({ { "position", 100 }, { "color", ccColor3B{ 23, 196, 0 } }, { "particle-count", 9 }, { "extra-particle-count", -1 }, { "sparkle-count", -1 } }),
+            matjson::makeObject({ { "position", 50 }, { "color", ccColor3B{ 255, 157, 0 } }, { "particle-count", 10 }, { "extra-particle-count", 15 }, { "sparkle-count", -1 } }),
+            matjson::makeObject({ { "position", 10 }, { "color", ccColor3B{ 255, 255, 255 } }, { "particle-count", 11 }, { "extra-particle-count", 20 }, { "sparkle-count", 2 } }),
+            matjson::makeObject({ { "position", 1 }, { "color", ccColor3B{ 255, 221, 0 } }, { "particle-count", 12 }, { "extra-particle-count", 25 }, { "sparkle-count", 3 } }),
+            matjson::makeObject({ { "position", -1 }, { "color", ccColor3B{ 0, 255, 255 } }, { "particle-count", 13 }, { "extra-particle-count", 30 }, { "sparkle-count", 4 } })
         };
     };
 
-    void rankingSetValues(int pos) { // Merged everything into one function because they're all the same anyways - Mocha
+    void rankingSetValues(int pos) {  // Merged everything into one function because they're all the same anyways - Mocha
         PRProfilePage* page = this;
 
         auto RANKS = m_fields->RANKS;
@@ -164,10 +97,10 @@ class $modify(PRProfilePage, ProfilePage) {
     void updateUserRanks() {
         auto winSize = CCDirector::sharedDirector()->getWinSize();
         auto layerSize = this->m_mainLayer->getContentSize();
-        ccBlendFunc blending = {GL_ONE, GL_ONE};
+        ccBlendFunc blending = { GL_ONE, GL_ONE };
         int userID = this->m_score->m_userID;
         auto layer = this->m_mainLayer;
-        CCSize labelSize = {190, 55};
+        CCSize labelSize = { 190, 55 };
 
         auto layerBG = this->m_mainLayer->getChildByID("background");
         auto tempPos = layerBG->getPosition();
@@ -175,48 +108,18 @@ class $modify(PRProfilePage, ProfilePage) {
         float rightLabelX = winSize.width - leftLabelX;
 
         std::vector<matjson::Value> rankings = {
-            matjson::makeObject({
-                {"id", "global"},
-                {"name", "Stars Rank"},
-                {"rank", m_score->m_globalRank},
-                {"sprite", "GJ_starsIcon_001.png"}
-            }),
-            matjson::makeObject({
-                {"id", "moons"},
-                {"name", "Moons Rank"},
-                {"rank", m_fields->m_moonsPosition},
-                {"sprite", "GJ_moonsIcon_001.png"}
-            }),
-            matjson::makeObject({
-                {"id", "coins"},
-                {"name", "Coins Rank"},
-                {"rank", m_fields->m_coinsPosition},
-                {"sprite", "GJ_coinsIcon2_001.png"}
-            }),
-            matjson::makeObject({
-                {"id", "demons"},
-                {"name", "Demons Rank"},
-                {"rank", m_fields->m_demonsPosition},
-                {"sprite", "GJ_demonIcon_001.png"}
-            }),
-            matjson::makeObject({
-                {"id", "creator"},
-                {"name", "Creator Rank"},
-                {"rank", m_fields->m_creatorPosition},
-                {"sprite", "GJ_hammerIcon_001.png"}
-            }),
-            matjson::makeObject({
-                {"id", "pointercrate"},
-                {"name", "Demonlist"},
-                {"rank", m_fields->m_pointercratePosition},
-                {"sprite", "GJ_demonlistIcon_001.png"_spr}
-            })
+            matjson::makeObject({ { "id", "global" }, { "name", "Stars Rank" }, { "rank", m_score->m_globalRank }, { "sprite", "GJ_starsIcon_001.png" } }),
+            matjson::makeObject({ { "id", "moons" }, { "name", "Moons Rank" }, { "rank", m_fields->m_moonsPosition }, { "sprite", "GJ_moonsIcon_001.png" } }),
+            matjson::makeObject({ { "id", "coins" }, { "name", "Coins Rank" }, { "rank", m_fields->m_coinsPosition }, { "sprite", "GJ_coinsIcon2_001.png" } }),
+            matjson::makeObject({ { "id", "demons" }, { "name", "Demons Rank" }, { "rank", m_fields->m_demonsPosition }, { "sprite", "GJ_demonIcon_001.png" } }),
+            matjson::makeObject({ { "id", "creator" }, { "name", "Creator Rank" }, { "rank", m_fields->m_creatorPosition }, { "sprite", "GJ_hammerIcon_001.png" } }),
+            matjson::makeObject({ { "id", "pointercrate" }, { "name", "Demonlist" }, { "rank", m_fields->m_pointercratePosition }, { "sprite", "GJ_demonlistIcon_001.png"_spr } })
         };
 
         std::vector<matjson::Value> displayedRankings = {};
 
         //decide which stats to show
-        if (rankings[0]["rank"].as<int>().unwrapOr(0) == 0) { // player was lb banned, only show certain stats
+        if (rankings[0]["rank"].as<int>().unwrapOr(0) == 0) {  // player was lb banned, only show certain stats
             rankings[1].set("rank", 0);
             rankings[2].set("rank", 0);
             rankings[3].set("rank", 0);
@@ -230,8 +133,10 @@ class $modify(PRProfilePage, ProfilePage) {
                 auto fourth = displayedRankings[3]["rank"].as<int>().unwrapOr(0);
 
                 if (rank < third && third >= fourth) displayedRankings.erase(displayedRankings.begin() + 2);
-                else if (rank < fourth && fourth >= third) displayedRankings.pop_back();
-                else continue;
+                else if (rank < fourth && fourth >= third)
+                    displayedRankings.pop_back();
+                else
+                    continue;
             }
 
             displayedRankings.push_back(r);
@@ -250,20 +155,18 @@ class $modify(PRProfilePage, ProfilePage) {
 
             std::string rankString = fmt::format("# {}", value);
             rankingSetValues(value);
-             
+
             auto rankColor = this->m_fields->m_cColor;
-            
+
             bg->setContentSize(labelSize);
             bg->setZOrder(9);
-            bg->setPosition({
-                (i >= 2) ? rightLabelX : leftLabelX, 
-                layerSize.height * 0.9f
-            });
+            bg->setPosition({ (i >= 2) ? rightLabelX : leftLabelX, layerSize.height * 0.9f });
             bg->setOpacity(60);
             bg->setID(fmt::format("{}-rank-tab"_spr, rankID));
             auto bgScale = bg->getContentSize();
 
-            if (i % 2 == 1) if (auto prev = layer->getChildByID(fmt::format("{}-rank-tab"_spr, displayedRankings[i - 1]["id"].asString().unwrapOrDefault()))) bg->setPositionY(layerSize.height * 0.845f);
+            if (i % 2 == 1)
+                if (auto prev = layer->getChildByID(fmt::format("{}-rank-tab"_spr, displayedRankings[i - 1]["id"].asString().unwrapOrDefault()))) bg->setPositionY(layerSize.height * 0.845f);
 
             auto border = CCScale9Sprite::createWithSpriteFrameName("border.png"_spr);
             border->setContentSize(labelSize);
@@ -274,12 +177,12 @@ class $modify(PRProfilePage, ProfilePage) {
             border->setScaleX((i >= 2) ? -1.f : 1.f);
             border->setID("rank-border");
             bg->addChild(border);
-            
+
             auto title = CCLabelBMFont::create(fmt::format("{}:", name).c_str(), "gjFont05.fnt");
             bg->addChild(title);
             title->setScale(0.7f);
             title->setZOrder(12);
-            title->setPosition({labelSize.width * (1-0.655f), labelSize.height * 0.69f});
+            title->setPosition({ labelSize.width * (1 - 0.655f), labelSize.height * 0.69f });
             title->setBlendFunc(blending);
             title->setOpacity(255.f);
             title->setID("rank-title");
@@ -288,41 +191,40 @@ class $modify(PRProfilePage, ProfilePage) {
             bg->addChild(rankLabel);
             rankLabel->setScale(0.7f);
             rankLabel->setZOrder(12);
-            rankLabel->setPosition({labelSize.width * (1-0.655f), labelSize.height * 0.26f});
+            rankLabel->setPosition({ labelSize.width * (1 - 0.655f), labelSize.height * 0.26f });
             rankLabel->setBlendFunc(blending);
             rankLabel->setOpacity(255);
 
             auto trophySprite = this->m_fields->m_cTrophy;
             bg->addChild(trophySprite);
             trophySprite->setZOrder(12);
-            trophySprite->setPosition({labelSize.width * (1-0.19f), labelSize.height * 0.5f});
+            trophySprite->setPosition({ labelSize.width * (1 - 0.19f), labelSize.height * 0.5f });
             trophySprite->setScale(1.5f);
             trophySprite->setOpacity(255);
 
             if (auto particles = this->m_fields->m_cParticleBase) {
                 bg->addChild(particles);
-                particles->setPosition({labelSize.width * (1-0.19f), labelSize.height * 0.2f});
+                particles->setPosition({ labelSize.width * (1 - 0.19f), labelSize.height * 0.2f });
                 particles->setZOrder(20);
             }
-            
+
             if (auto extraParticles = this->m_fields->m_cParticleExtra) {
                 bg->addChild(extraParticles);
-                extraParticles->setPosition({labelSize.width * (1-0.19f), labelSize.height * 0.5f});
+                extraParticles->setPosition({ labelSize.width * (1 - 0.19f), labelSize.height * 0.5f });
                 extraParticles->setZOrder(11);
             }
-            
+
             if (auto sparkles = this->m_fields->m_cParticleExtra2) {
                 bg->addChild(sparkles);
-                sparkles->setPosition({labelSize.width * (1-0.19f), labelSize.height * 0.6f});
+                sparkles->setPosition({ labelSize.width * (1 - 0.19f), labelSize.height * 0.6f });
                 sparkles->setZOrder(20);
             }
-            
 
             auto icon = CCSprite::createWithSpriteFrameName(sprite.c_str());
             bg->addChild(icon);
             icon->setZOrder(13);
             icon->setScale(0.55f);
-            icon->setPosition({labelSize.width * (1-0.19f), labelSize.height * 0.65f});
+            icon->setPosition({ labelSize.width * (1 - 0.19f), labelSize.height * 0.65f });
 
             bg->setScale(0.3f);
             layer->addChild(bg);
@@ -340,7 +242,7 @@ class $modify(PRProfilePage, ProfilePage) {
         if (auto n = layer->getChildByID("global-rank-hint")) n->setVisible(false);
         if (auto n = layer->getChildByID("global-rank-label")) n->setVisible(false);
         if (auto n = layer->getChildByID("my-stuff-hint")) n->setVisible(false);
-        
+
         if (auto btn = typeinfo_cast<CCMenuItemSpriteExtra*>(layer->getChildByIDRecursive("cvolton.betterinfo/leaderboard-button"))) {
             btn->removeFromParent();
             if (auto leftMenu = layer->getChildByID("left-menu")) {
@@ -394,7 +296,8 @@ class $modify(PRProfilePage, ProfilePage) {
                             auto ranks = GSVUtils::substring(parsedScore[4], ",");
 
                             std::vector<std::string> parsedRanks = {};
-                            for (int i = 0; i < ranks.size(); i++) if (i % 2 == 1) parsedRanks.push_back(ranks[i]);
+                            for (int i = 0; i < ranks.size(); i++)
+                                if (i % 2 == 1) parsedRanks.push_back(ranks[i]);
 
                             log::info("ranks: {}", ranks);
                             log::info("parsed ranks: {}", parsedRanks);
@@ -411,8 +314,7 @@ class $modify(PRProfilePage, ProfilePage) {
 
                     updateUserRanks();
                     m_fields->m_loadCircle->fadeAndRemove();
-                }
-                else {
+                } else {
                     log::error("Server response failed with Code: {}", value.code());
                     updateUserRanks();
                     m_fields->m_loadCircle->fadeAndRemove();

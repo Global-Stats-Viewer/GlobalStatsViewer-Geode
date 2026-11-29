@@ -1,22 +1,22 @@
 {
-	"geode": "6.0.0",
-	"gd": {
-		"win": "2.2091",
-		"android": "2.2091",
-		"mac": "2.2091",
-		"ios": "2.2091"
-	},
-	"id": "gsv.global-stats-viewer",
-	"name": "Global Stats Viewer",
-	"version": "v1.0.0",
-	"developer": "Global Stats Viewer",
-	"description": "Geode implementation of Global Stats Viewer",
+    "geode": "6.1.0",
+    "gd": {
+        "win": "2.2091",
+        "android": "2.2091",
+        "mac": "2.2091",
+        "ios": "2.2091"
+    },
+    "id": "gsv.global-stats-viewer",
+    "name": "Global Stats Viewer",
+    "version": "v1.0.0",
+    "developer": "Global Stats Viewer",
+    "description": "Geode implementation of Global Stats Viewer",
     "links": {
         "community": "https://discord.gg/MU4Rpc6xbJ",
         "homepage": "https://globalstatsviewer.com/"
     },
     "dependencies": {
-        "geode.node-ids": ">=v1.24.0-beta.1"
+        "geode.node-ids": ">=v1.24.0"
     },
     "tags": [
         "online",
@@ -55,10 +55,10 @@
     },
     "settings": {
         "compact-demon-filter": {
-			"name": "Compact Demon Filter",
-			"description": "Compacts the Demon filters, similar to GDBrowser.",
-			"type": "bool",
-			"default": true
-		}
+            "name": "Compact Demon Filter",
+            "description": "Compacts the Demon filters, similar to GDBrowser.",
+            "type": "bool",
+            "default": true
+        }
     }
 }

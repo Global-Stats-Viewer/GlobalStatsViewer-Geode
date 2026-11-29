@@ -9,9 +9,10 @@ using namespace geode::prelude;
 
 class GSVListCell : public CCLayer {
 protected:
-    matjson::Value m_data; //user data
+    matjson::Value m_data;  //user data
 
     virtual bool init();
+
 public:
     static GSVListCell* create(matjson::Value data);
     virtual ~GSVListCell();
