@@ -8,14 +8,19 @@ namespace gsv::srv {
     geode::utils::web::WebRequest baseRequest();
 
     struct ErrorDetail {
+        // TODO: "loc"
         std::string message;
         std::string type;
         std::string input;
+        // TODO: "ctx"
     };
 
     struct ValidationError {
         std::vector<ErrorDetail> detail;
     };
+
+    template <class T>
+    using APIResult = geode::Result<T, ValidationError>;
 };
 
 template <>

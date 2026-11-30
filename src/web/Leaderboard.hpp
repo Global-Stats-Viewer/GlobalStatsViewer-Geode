@@ -43,13 +43,13 @@ namespace gsv {
     struct Player {
         uint64_t id;
         uint64_t rank;
-        uint64_t metric;
+        double metric;
         std::string username;
         std::vector<Badge> badges;
         int levelThumbnail;
         std::string hardestName;
         uint8_t hardestDiff;
-        uint64_t totalCompletions;
+        size_t totalCompletions;
         std::string locationCode;
         std::string locationCode2;
         std::string subdivisionCode;

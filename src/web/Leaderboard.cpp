@@ -2,13 +2,18 @@
 
 using namespace geode::prelude;
 
-static std::unordered_map<gsv::Badge, ZStringView> BADGE_TO_SPRITE{
+static std::unordered_map<gsv::Badge, ZStringView> const BADGE_TO_SPRITE{
     { gsv::Badge::Owner, "owner.png"_spr },
     { gsv::Badge::Admin, "admin.png"_spr },
     { gsv::Badge::Moderator, "mod.png"_spr },
+    { gsv::Badge::Helper, "helper.png"_spr },
+    { gsv::Badge::Supporter, "supporter.png"_spr },
+    { gsv::Badge::Verified, "verified.png"_spr },
+    { gsv::Badge::Partner, "partner.png"_spr },
+    { gsv::Badge::Developer, "dev.png"_spr },
 };
 
-std::optional<ZStringView> getBadgeSprite(gsv::Badge badge) noexcept {
+std::optional<ZStringView> gsv::getBadgeSprite(gsv::Badge badge) noexcept {
     if (auto const it = BADGE_TO_SPRITE.find(badge); it != BADGE_TO_SPRITE.end()) return it->second;
     return std::nullopt;
 }
@@ -39,7 +44,7 @@ Result<gsv::Player> matjson::Serialize<gsv::Player>::fromJson(Value const& value
 
     GEODE_UNWRAP_INTO(out.id, value["id"].asUInt());
     GEODE_UNWRAP_INTO(out.rank, value["rank"].asUInt());
-    GEODE_UNWRAP_INTO(out.metric, value["metric"].asUInt());
+    GEODE_UNWRAP_INTO(out.metric, value["metric"].asDouble());
     GEODE_UNWRAP_INTO(out.username, value["username"].asString());
 
     GEODE_UNWRAP_INTO(auto _badges, value["badges"].asArray());

@@ -25,11 +25,9 @@ web::WebRequest gsv::srv::baseRequest() {
 Result<gsv::srv::ErrorDetail> matjson::Serialize<gsv::srv::ErrorDetail>::fromJson(Value const& value) {
     gsv::srv::ErrorDetail out;
 
-    // TODO: "loc"
     GEODE_UNWRAP_INTO(out.message, value["msg"].asString());
     GEODE_UNWRAP_INTO(out.type, value["type"].asString());
     GEODE_UNWRAP_INTO(out.input, value["input"].asString());
-    // TODO: "ctx"
 
     return Ok(std::move(out));
 }

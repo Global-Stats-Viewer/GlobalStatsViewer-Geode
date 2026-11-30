@@ -4,7 +4,19 @@
 
 using namespace geode::prelude;
 
-arc::Future<geode::Result<gsv::srv::Leaderboard>> gsv::srv::getLeaderboards(
+gsv::srv::ValidationError gsv::srv::makeError(std::string message, std::string type, std::string input) {
+    return ValidationError{
+        {
+            ErrorDetail{
+                std::move(message),
+                std::move(type),
+                std::move(input),
+            },
+        },
+    };
+}
+
+arc::Future<gsv::srv::APIResult<gsv::srv::Leaderboard>> gsv::srv::getLeaderboards(
     std::optional<std::string> search,
     size_t page,
     LeaderboardSection section,
@@ -25,7 +37,5 @@ arc::Future<geode::Result<gsv::srv::Leaderboard>> gsv::srv::getLeaderboards(
     req.param("exclusive", false);
 
     auto response = co_await req.get("https://api.globalstatsviewer.com/v3/leaderboard");
-    GEODE_CO_UNWRAP_INTO(auto json, response.json());
-
-    co_return json.as<Leaderboard>();
+    co_return parse<Leaderboard>(response);
 }
