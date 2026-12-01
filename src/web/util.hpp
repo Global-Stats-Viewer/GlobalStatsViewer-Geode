@@ -25,12 +25,12 @@ namespace gsv::srv {
 
 template <>
 struct matjson::Serialize<gsv::srv::ErrorDetail> final {
-    static geode::Result<gsv::srv::ErrorDetail> fromJson(matjson::Value const& value);
-    static matjson::Value toJson(gsv::srv::ErrorDetail const& value);
+    static geode::Result<gsv::srv::ErrorDetail> fromJson(Value const& value);
+    static Value toJson(gsv::srv::ErrorDetail const& value);
 };
 
 template <>
 struct matjson::Serialize<gsv::srv::ValidationError> final {
-    static geode::Result<gsv::srv::ValidationError> fromJson(matjson::Value const& value);
-    static matjson::Value toJson(gsv::srv::ValidationError const& value);
+    static geode::Result<gsv::srv::ValidationError> fromJson(Value const& value);
+    static Value toJson(gsv::srv::ValidationError const& value);
 };

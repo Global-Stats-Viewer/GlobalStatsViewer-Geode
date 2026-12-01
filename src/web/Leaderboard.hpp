@@ -2,7 +2,7 @@
 
 #include <matjson.hpp>
 
-#include <Geode/Geode.hpp>
+#include <Geode/utils/ZStringView.hpp>
 
 namespace gsv {
     enum class Badge : uint8_t {
@@ -78,18 +78,18 @@ namespace gsv {
 
 template <>
 struct matjson::Serialize<gsv::PlayerIconSet> final {
-    static geode::Result<gsv::PlayerIconSet> fromJson(matjson::Value const& value);
-    static matjson::Value toJson(gsv::PlayerIconSet const& value);
+    static geode::Result<gsv::PlayerIconSet> fromJson(Value const& value);
+    static Value toJson(gsv::PlayerIconSet const& value);
 };
 
 template <>
 struct matjson::Serialize<gsv::Player> final {
-    static geode::Result<gsv::Player> fromJson(matjson::Value const& value);
-    static matjson::Value toJson(gsv::Player const& value);
+    static geode::Result<gsv::Player> fromJson(Value const& value);
+    static Value toJson(gsv::Player const& value);
 };
 
 template <>
 struct matjson::Serialize<gsv::srv::Leaderboard> final {
-    static geode::Result<gsv::srv::Leaderboard> fromJson(matjson::Value const& value);
-    static matjson::Value toJson(gsv::srv::Leaderboard const& value);
+    static geode::Result<gsv::srv::Leaderboard> fromJson(Value const& value);
+    static Value toJson(gsv::srv::Leaderboard const& value);
 };

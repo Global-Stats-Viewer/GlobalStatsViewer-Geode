@@ -19,14 +19,16 @@ gsv::srv::ValidationError gsv::srv::makeError(std::string message, std::string t
 arc::Future<gsv::srv::APIResult<gsv::srv::Leaderboard>> gsv::srv::getLeaderboards(
     std::optional<std::string> search,
     size_t page,
+    bool includeSecCountry,
     LeaderboardSection section,
     std::optional<std::string> leaderboardIDs,
     std::optional<std::string> countries,
     std::optional<std::string> subdivisions
 ) {
     auto req = baseRequest();
-    req.param("search", std::move(search).value_or(""));
-    req.param("page", page);
+    if (search.has_value()) req.param("search", std::move(*search));
+
+    req.param("page", std::max(page, (uint64_t)1));
     req.param("per_page", 20);
     req.param("section", (uint8_t)section);
     req.param("leaderboard_ids", std::move(leaderboardIDs).value_or("0"));
@@ -35,7 +37,19 @@ arc::Future<gsv::srv::APIResult<gsv::srv::Leaderboard>> gsv::srv::getLeaderboard
     if (subdivisions.has_value()) req.param("subdivisions", std::move(*subdivisions));
 
     req.param("exclusive", false);
+    req.param("include_secondary", includeSecCountry);
 
-    auto response = co_await req.get("https://api.globalstatsviewer.com/v3/leaderboard");
-    co_return parse<Leaderboard>(response);
+    log::trace("/v3/leaderboard params: {}", req.getUrlParams());
+
+    co_return parse<Leaderboard>(co_await req.get("https://api.globalstatsviewer.com/v3/leaderboard"));
+}
+
+arc::Future<gsv::srv::APIResult<std::vector<gsv::Country>>> gsv::srv::getCountries() {
+    auto req = baseRequest();
+    co_return parseArray<gsv::Country>(co_await req.get("https://api.globalstatsviewer.com/v3/countries"));
+}
+
+arc::Future<gsv::srv::APIResult<std::vector<gsv::Subdivision>>> gsv::srv::getSubdivisions() {
+    auto req = baseRequest();
+    co_return parseArray<gsv::Subdivision>(co_await req.get("https://api.globalstatsviewer.com/v3/subdivisions"));
 }

@@ -1,5 +1,7 @@
 #include "Leaderboard.hpp"
 
+#include <Geode/Geode.hpp>
+
 using namespace geode::prelude;
 
 static std::unordered_map<gsv::Badge, ZStringView> const BADGE_TO_SPRITE{
@@ -77,8 +79,8 @@ Result<gsv::srv::Leaderboard> matjson::Serialize<gsv::srv::Leaderboard>::fromJso
     GEODE_UNWRAP_INTO(out.totalPages, value["total_pages"].asUInt());
     GEODE_UNWRAP_INTO(out.isFiltered, value["is_filtered"].asBool());
 
-    GEODE_UNWRAP_INTO(auto const _lastRefRes, value["last_refreshed"].asString());
-    GEODE_UNWRAP_INTO(auto _lastRef, numFromString<double>(_lastRefRes));
+    GEODE_UNWRAP_INTO(auto const _lastRefStr, value["last_refreshed"].asString());
+    GEODE_UNWRAP_INTO(auto _lastRef, numFromString<double>(_lastRefStr));
 
     out.lastRefreshed = asp::SystemTime::fromUnix(_lastRef);
 
