@@ -2,8 +2,9 @@
 
 #include "util.hpp"
 
-#include "Leaderboard.hpp"
 #include "Countries.hpp"
+#include "Leaderboard.hpp"
+#include "Profile.hpp"
 
 #include <Geode/utils/web.hpp>
 
@@ -59,7 +60,9 @@ namespace gsv::srv {
             std::optional<std::string> subdivisions = std::nullopt
         );
 
-        arc::Future<gsv::srv::APIResult<std::vector<gsv::Country>>> getCountries();
-        arc::Future<gsv::srv::APIResult<std::vector<gsv::Subdivision>>> getSubdivisions();
+        arc::Future<APIResult<std::vector<Country>>> getCountries();
+        arc::Future<APIResult<std::vector<Subdivision>>> getSubdivisions();
+
+        arc::Future<APIResult<ProfileHeader>> getProfileHeader(uint64_t id);
     };
 };

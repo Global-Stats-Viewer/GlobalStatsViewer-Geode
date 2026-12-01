@@ -54,8 +54,6 @@ arc::Future<gsv::srv::APIResult<gsv::srv::Leaderboard>> gsv::srv::req::getLeader
     req.param("exclusive", false);
     req.param("include_secondary", includeSecCountry);
 
-    log::trace("/v3/leaderboard params: {}", req.getUrlParams());
-
     co_return parse<Leaderboard>(co_await req.get("https://api.globalstatsviewer.com/v3/leaderboard"));
 }
 
@@ -67,4 +65,9 @@ arc::Future<gsv::srv::APIResult<std::vector<gsv::Country>>> gsv::srv::req::getCo
 arc::Future<gsv::srv::APIResult<std::vector<gsv::Subdivision>>> gsv::srv::req::getSubdivisions() {
     auto req = baseRequest();
     co_return parseArray<gsv::Subdivision>(co_await req.get("https://api.globalstatsviewer.com/v3/subdivisions"));
+}
+
+arc::Future<gsv::srv::APIResult<gsv::srv::ProfileHeader>> gsv::srv::req::getProfileHeader(uint64_t id) {
+    auto req = baseRequest();
+    co_return parse<ProfileHeader>(co_await req.get(fmt::format("https://api.globalstatsviewer.com/v3/profile/{}/header", id)));
 }
