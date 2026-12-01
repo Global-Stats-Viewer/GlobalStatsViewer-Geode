@@ -65,11 +65,6 @@ Result<gsv::ProfilePlayer> matjson::Serialize<gsv::ProfilePlayer>::fromJson(Valu
         out.badges.push_back((gsv::Badge)_badge);
     };
 
-    GEODE_UNWRAP_INTO_IF_OK(out.favoriteClassic, value["favorite_classic"].asInt());
-    GEODE_UNWRAP_INTO_IF_OK(out.favoritePlatformer, value["favorite_platformer"].asInt());
-    GEODE_UNWRAP_INTO_IF_OK(out.hardestClassic, value["hardest_classic"].asInt());
-    GEODE_UNWRAP_INTO_IF_OK(out.hardestPlatformer, value["hardest_platformer"].asInt());
-
     return Ok(std::move(out));
 }
 

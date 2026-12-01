@@ -54,11 +54,7 @@ namespace gsv {
         std::optional<uint16_t> locationID2 = std::nullopt;
         std::optional<uint16_t> subdivisionID = std::nullopt;
         std::vector<Badge> badges;
-        std::optional<int> favoriteClassic = std::nullopt;
-        std::optional<int> favoritePlatformer = std::nullopt;
-        std::optional<int> hardestClassic = std::nullopt;
-        std::optional<int> hardestPlatformer = std::nullopt;
-        uint8_t rankLevel = 0;
+        uint8_t rankLevel;
     };
 
     struct LeaderboardPlayer {

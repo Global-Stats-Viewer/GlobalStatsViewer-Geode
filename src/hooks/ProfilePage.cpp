@@ -282,7 +282,7 @@ class $modify(PRProfilePage, ProfilePage) {
 
                     auto scores = GSVUtils::substring(data, "|");
 
-                    for (auto s : scores) {
+                    for (auto const& s : scores) {
                         std::vector<std::string> parsedScore = {};
                         auto splitData = GSVUtils::substring(s, ":");
 

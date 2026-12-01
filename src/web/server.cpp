@@ -59,12 +59,12 @@ arc::Future<gsv::srv::APIResult<gsv::srv::Leaderboard>> gsv::srv::req::getLeader
 
 arc::Future<gsv::srv::APIResult<std::vector<gsv::Country>>> gsv::srv::req::getCountries() {
     auto req = baseRequest();
-    co_return parseArray<gsv::Country>(co_await req.get("https://api.globalstatsviewer.com/v3/countries"));
+    co_return parseArray<Country>(co_await req.get("https://api.globalstatsviewer.com/v3/countries"));
 }
 
 arc::Future<gsv::srv::APIResult<std::vector<gsv::Subdivision>>> gsv::srv::req::getSubdivisions() {
     auto req = baseRequest();
-    co_return parseArray<gsv::Subdivision>(co_await req.get("https://api.globalstatsviewer.com/v3/subdivisions"));
+    co_return parseArray<Subdivision>(co_await req.get("https://api.globalstatsviewer.com/v3/subdivisions"));
 }
 
 arc::Future<gsv::srv::APIResult<gsv::srv::ProfileHeader>> gsv::srv::req::getProfileHeader(uint64_t id) {
