@@ -1,6 +1,7 @@
 #pragma once
 
 #include "util.hpp"
+
 #include "Leaderboard.hpp"
 #include "Countries.hpp"
 
@@ -9,20 +10,15 @@
 namespace gsv::srv {
     ValidationError makeError(std::string message, std::string type, std::string input);
 
+    APIResult<matjson::Value> getRes(geode::utils::web::WebResponse const& response);
+
     template <class T>
     APIResult<T> parse(geode::utils::web::WebResponse const& response) {
-        auto jsonRes = response.json();
-        if (jsonRes.isErr()) return geode::Err(makeError(std::move(jsonRes).unwrapErr(), "idk", "idk either"));
+        auto jsonRes = getRes(response);
+        if (jsonRes.isErr()) return geode::Err(std::move(jsonRes).unwrapErr());
         auto const json = std::move(jsonRes).unwrap();
 
-        if (response.error()) {
-            if (json.isString()) return geode::Err(makeError(json.asString().unwrap(), "idk", "idk either"));
-            if (auto err = json.as<ValidationError>(); err.isOk()) return geode::Err(std::move(err).unwrap());
-
-            return geode::Err(makeError("Response parse error", "idk", "idk either"));
-        };
-
-        auto out = json.as<T>();
+        auto out = json.template as<T>();
         if (out.isOk()) return geode::Ok(std::move(out).unwrap());
 
         return geode::Err(makeError(std::move(out).unwrapErr(), "idk", "idk either"));
@@ -30,8 +26,8 @@ namespace gsv::srv {
 
     template <class U>
     APIResult<std::vector<U>> parseArray(geode::utils::web::WebResponse const& response) {
-        auto jsonRes = response.json();
-        if (jsonRes.isErr()) return geode::Err(makeError(std::move(jsonRes).unwrapErr(), "idk", "idk either"));
+        auto jsonRes = getRes(response);
+        if (jsonRes.isErr()) return geode::Err(std::move(jsonRes).unwrapErr());
         auto const json = std::move(jsonRes).unwrap();
 
         std::vector<U> out;
@@ -42,7 +38,7 @@ namespace gsv::srv {
         auto const arr = std::move(arrRes).unwrap();
 
         for (auto const& i : arr) {
-            auto itemRes = i.as<U>();
+            auto itemRes = i.template as<U>();
             if (itemRes.isErr()) return geode::Err(makeError(std::move(itemRes).unwrapErr(), "idk", "idk either"));
             auto item = std::move(itemRes).unwrap();
 
@@ -52,16 +48,18 @@ namespace gsv::srv {
         return geode::Ok(std::move(out));
     }
 
-    arc::Future<APIResult<Leaderboard>> getLeaderboards(
-        std::optional<std::string> search = std::nullopt,
-        size_t page = 1,
-        bool includeSecCountry = false,
-        LeaderboardSection section = LeaderboardSection::Classic,
-        std::optional<std::string> leaderboardIDs = std::nullopt,
-        std::optional<std::string> countries = std::nullopt,
-        std::optional<std::string> subdivisions = std::nullopt
-    );
+    namespace req {
+        arc::Future<APIResult<Leaderboard>> getLeaderboards(
+            std::optional<std::string> search = std::nullopt,
+            size_t page = 1,
+            bool includeSecCountry = false,
+            LeaderboardSection section = LeaderboardSection::Classic,
+            std::optional<std::string> leaderboardIDs = std::nullopt,
+            std::optional<std::string> countries = std::nullopt,
+            std::optional<std::string> subdivisions = std::nullopt
+        );
 
-    arc::Future<gsv::srv::APIResult<std::vector<gsv::Country>>> getCountries();
-    arc::Future<gsv::srv::APIResult<std::vector<gsv::Subdivision>>> getSubdivisions();
+        arc::Future<gsv::srv::APIResult<std::vector<gsv::Country>>> getCountries();
+        arc::Future<gsv::srv::APIResult<std::vector<gsv::Subdivision>>> getSubdivisions();
+    };
 };

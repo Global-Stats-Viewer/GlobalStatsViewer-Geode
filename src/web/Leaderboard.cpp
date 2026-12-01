@@ -57,13 +57,17 @@ Result<gsv::Player> matjson::Serialize<gsv::Player>::fromJson(Value const& value
         out.badges.push_back((gsv::Badge)_badge);
     };
 
-    GEODE_UNWRAP_INTO(out.levelThumbnail, value["level_thumbnails"].asInt());
-    GEODE_UNWRAP_INTO(out.hardestName, value["hardest_level_name"].asString());
-    GEODE_UNWRAP_INTO(out.hardestDiff, value["hardest_difficulty"].asUInt());
+    GEODE_UNWRAP_INTO(out.levelThumbnail, value["level_thumbnail"].asInt());
+
+    GEODE_UNWRAP_INTO_IF_OK(out.hardestName, value["hardest_level_name"].asString());
+    GEODE_UNWRAP_INTO_IF_OK(out.hardestDiff, value["hardest_difficulty"].asUInt());
+
     GEODE_UNWRAP_INTO(out.totalCompletions, value["total_completions"].asUInt());
-    GEODE_UNWRAP_INTO(out.locationCode, value["location_code"].asString());
-    GEODE_UNWRAP_INTO(out.locationCode2, value["location_code_2"].asString());
-    GEODE_UNWRAP_INTO(out.subdivisionCode, value["subdivision_code"].asString());
+
+    GEODE_UNWRAP_INTO_IF_OK(out.locationCode, value["location_code"].asString());
+    GEODE_UNWRAP_INTO_IF_OK(out.locationCode2, value["location_code_2"].asString());
+    GEODE_UNWRAP_INTO_IF_OK(out.subdivisionCode, value["subdivision_code"].asString());
+
     GEODE_UNWRAP_INTO(out.registered, value["registered"].asBool());
     GEODE_UNWRAP_INTO(out.filterRank, value["filter_rank"].asUInt());
 
@@ -74,6 +78,12 @@ Result<gsv::srv::Leaderboard> matjson::Serialize<gsv::srv::Leaderboard>::fromJso
     gsv::srv::Leaderboard out;
 
     GEODE_UNWRAP_INTO(auto _lb, value["leaderboard"].asArray());
+    out.leaderboard.reserve(_lb.size());
+
+    for (auto const& val : _lb) {
+        GEODE_UNWRAP_INTO(auto _player, val.as<gsv::Player>());
+        out.leaderboard.push_back(std::move(_player));
+    };
 
     GEODE_UNWRAP_INTO(out.totalRows, value["total_rows"].asUInt());
     GEODE_UNWRAP_INTO(out.totalPages, value["total_pages"].asUInt());

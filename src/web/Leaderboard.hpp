@@ -24,7 +24,7 @@ namespace gsv {
     std::optional<geode::ZStringView> getBadgeSprite(Badge badge) noexcept;
 
     struct PlayerIconSet {
-        int flags = 1;
+        int8_t flags = 1;
         int gamemode = 1;
         int color1 = 1;
         int color2 = 1;
@@ -47,12 +47,12 @@ namespace gsv {
         std::string username;
         std::vector<Badge> badges;
         int levelThumbnail;
-        std::string hardestName;
-        uint8_t hardestDiff;
+        std::optional<std::string> hardestName;
+        std::optional<uint8_t> hardestDiff;
         size_t totalCompletions;
-        std::string locationCode;
-        std::string locationCode2;
-        std::string subdivisionCode;
+        std::optional<std::string> locationCode = std::nullopt;
+        std::optional<std::string> locationCode2 = std::nullopt;
+        std::optional<std::string> subdivisionCode = std::nullopt;
         bool registered;
         uint64_t filterRank;
         PlayerIconSet iconSet;

@@ -16,7 +16,22 @@ gsv::srv::ValidationError gsv::srv::makeError(std::string message, std::string t
     };
 }
 
-arc::Future<gsv::srv::APIResult<gsv::srv::Leaderboard>> gsv::srv::getLeaderboards(
+gsv::srv::APIResult<matjson::Value> gsv::srv::getRes(web::WebResponse const& response) {
+    auto jsonRes = response.json();
+    if (jsonRes.isErr()) return geode::Err(makeError(std::move(jsonRes).unwrapErr(), "idk", "idk either"));
+    auto const json = std::move(jsonRes).unwrap();
+
+    if (response.error()) {
+        if (json.isString()) return geode::Err(makeError(json.asString().unwrap(), "idk", "idk either"));
+        if (auto err = json.as<ValidationError>(); err.isOk()) return geode::Err(std::move(err).unwrap());
+
+        return geode::Err(makeError("Response parse error", "idk", "idk either"));
+    };
+
+    return geode::Ok(json);
+}
+
+arc::Future<gsv::srv::APIResult<gsv::srv::Leaderboard>> gsv::srv::req::getLeaderboards(
     std::optional<std::string> search,
     size_t page,
     bool includeSecCountry,
@@ -44,12 +59,12 @@ arc::Future<gsv::srv::APIResult<gsv::srv::Leaderboard>> gsv::srv::getLeaderboard
     co_return parse<Leaderboard>(co_await req.get("https://api.globalstatsviewer.com/v3/leaderboard"));
 }
 
-arc::Future<gsv::srv::APIResult<std::vector<gsv::Country>>> gsv::srv::getCountries() {
+arc::Future<gsv::srv::APIResult<std::vector<gsv::Country>>> gsv::srv::req::getCountries() {
     auto req = baseRequest();
     co_return parseArray<gsv::Country>(co_await req.get("https://api.globalstatsviewer.com/v3/countries"));
 }
 
-arc::Future<gsv::srv::APIResult<std::vector<gsv::Subdivision>>> gsv::srv::getSubdivisions() {
+arc::Future<gsv::srv::APIResult<std::vector<gsv::Subdivision>>> gsv::srv::req::getSubdivisions() {
     auto req = baseRequest();
     co_return parseArray<gsv::Subdivision>(co_await req.get("https://api.globalstatsviewer.com/v3/subdivisions"));
 }
