@@ -113,7 +113,7 @@ class $modify(PRProfilePage, ProfilePage) {
             matjson::makeObject({ { "id", "coins" }, { "name", "Coins Rank" }, { "rank", m_fields->m_coinsPosition }, { "sprite", "GJ_coinsIcon2_001.png" } }),
             matjson::makeObject({ { "id", "demons" }, { "name", "Demons Rank" }, { "rank", m_fields->m_demonsPosition }, { "sprite", "GJ_demonIcon_001.png" } }),
             matjson::makeObject({ { "id", "creator" }, { "name", "Creator Rank" }, { "rank", m_fields->m_creatorPosition }, { "sprite", "GJ_hammerIcon_001.png" } }),
-            matjson::makeObject({ { "id", "pointercrate" }, { "name", "Demonlist" }, { "rank", m_fields->m_pointercratePosition }, { "sprite", "demonListIcon.png"_spr } })
+            matjson::makeObject({ { "id", "pointercrate" }, { "name", "Demonlist" }, { "rank", m_fields->m_pointercratePosition }, { "sprite", "dlIconRaw.png"_spr } }),
         };
 
         std::vector<matjson::Value> displayedRankings = {};
