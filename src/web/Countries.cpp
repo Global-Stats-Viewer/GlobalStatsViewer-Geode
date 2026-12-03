@@ -1,11 +1,14 @@
 #include "Countries.hpp"
 
+#include <gsv.hpp>
+
 #include <Geode/Geode.hpp>
 
 using namespace geode::prelude;
+using namespace gsv::prelude;
 
-Result<gsv::Country> matjson::Serialize<gsv::Country>::fromJson(Value const& value) {
-    gsv::Country out;
+Result<Country> matjson::Serialize<Country>::fromJson(Value const& value) {
+    Country out;
 
     GEODE_UNWRAP_INTO(out.id, value["id"].asUInt());
     GEODE_UNWRAP_INTO(out.displayName, value["display_name"].asString());
@@ -22,8 +25,8 @@ Result<gsv::Country> matjson::Serialize<gsv::Country>::fromJson(Value const& val
     return Ok(std::move(out));
 }
 
-Result<gsv::Subdivision> matjson::Serialize<gsv::Subdivision>::fromJson(Value const& value) {
-    gsv::Subdivision out;
+Result<Subdivision> matjson::Serialize<Subdivision>::fromJson(Value const& value) {
+    Subdivision out;
 
     GEODE_UNWRAP_INTO(out.id, value["id"].asUInt());
     GEODE_UNWRAP_INTO(out.displayName, value["display_name"].asString());

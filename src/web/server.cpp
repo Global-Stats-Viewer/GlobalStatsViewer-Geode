@@ -2,11 +2,14 @@
 
 #include "util.hpp"
 
+#include <gsv.hpp>
+
 #include <rhatt/util/WebRes.hpp>
 
 using namespace geode::prelude;
+using namespace gsv::prelude;
 
-gsv::srv::ValidationError gsv::srv::makeError(std::string message, std::string type, std::string input) {
+srv::ValidationError srv::makeError(std::string message, std::string type, std::string input) {
     return ValidationError{
         {
             ErrorDetail{
@@ -18,7 +21,7 @@ gsv::srv::ValidationError gsv::srv::makeError(std::string message, std::string t
     };
 }
 
-gsv::srv::APIResult<matjson::Value> gsv::srv::getRes(web::WebResponse const& response) {
+srv::APIResult<matjson::Value> srv::getRes(web::WebResponse const& response) {
     auto jsonRes = response.json();
     if (jsonRes.isErr()) return geode::Err(makeError(std::move(jsonRes).unwrapErr(), "idk", "idk either"));
     auto const json = std::move(jsonRes).unwrap();
@@ -33,7 +36,7 @@ gsv::srv::APIResult<matjson::Value> gsv::srv::getRes(web::WebResponse const& res
     return geode::Ok(json);
 }
 
-arc::Future<gsv::srv::APIResult<gsv::srv::Leaderboard>> gsv::srv::req::getLeaderboards(
+arc::Future<srv::APIResult<srv::Leaderboard>> srv::req::getLeaderboards(
     std::optional<std::string> search,
     size_t page,
     bool includeSecCountry,
@@ -59,17 +62,17 @@ arc::Future<gsv::srv::APIResult<gsv::srv::Leaderboard>> gsv::srv::req::getLeader
     co_return parse<Leaderboard>(co_await req.get("/leaderboard"_api));
 }
 
-arc::Future<gsv::srv::APIResult<std::vector<gsv::Country>>> gsv::srv::req::getCountries() {
+arc::Future<srv::APIResult<std::vector<Country>>> srv::req::getCountries() {
     auto req = baseRequest();
     co_return parseArray<Country>(co_await req.get("/countries"_api));
 }
 
-arc::Future<gsv::srv::APIResult<std::vector<gsv::Subdivision>>> gsv::srv::req::getSubdivisions() {
+arc::Future<srv::APIResult<std::vector<Subdivision>>> srv::req::getSubdivisions() {
     auto req = baseRequest();
     co_return parseArray<Subdivision>(co_await req.get("/subdivisions"_api));
 }
 
-arc::Future<gsv::srv::APIResult<gsv::srv::ProfileHeader>> gsv::srv::req::getProfileHeader(uint64_t id) {
+arc::Future<srv::APIResult<srv::ProfileHeader>> srv::req::getProfileHeader(uint64_t id) {
     auto req = baseRequest();
     co_return parse<ProfileHeader>(co_await req.get(fmt::format("/profile/{}/header"_api, id)));
 }

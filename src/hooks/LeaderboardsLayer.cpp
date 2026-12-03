@@ -9,7 +9,7 @@ Change this later, this is just for testing stuff and is not at all polished lol
 #include <Geode/Geode.hpp>
 
 //other headers
-#include <ui/leaderboard/LeaderboardLayer.hpp>
+#include <ui/lb/LeaderboardLayer.hpp>
 #include <Geode/modify/LeaderboardsLayer.hpp>
 #include "../GSVUtils.hpp"
 

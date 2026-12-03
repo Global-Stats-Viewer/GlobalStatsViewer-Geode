@@ -1,27 +1,30 @@
 #include "Profile.hpp"
 
+#include <gsv.hpp>
+
 #include <Geode/Geode.hpp>
 
 using namespace geode::prelude;
+using namespace gsv::prelude;
 
-static std::unordered_map<gsv::Badge, ZStringView> const BADGE_TO_SPRITE{
-    { gsv::Badge::Owner, "owner.png"_spr },
-    { gsv::Badge::Admin, "admin.png"_spr },
-    { gsv::Badge::Moderator, "mod.png"_spr },
-    { gsv::Badge::Helper, "helper.png"_spr },
-    { gsv::Badge::Supporter, "supporter.png"_spr },
-    { gsv::Badge::Verified, "verified.png"_spr },
-    { gsv::Badge::Partner, "partner.png"_spr },
-    { gsv::Badge::Developer, "dev.png"_spr },
+static std::unordered_map<Badge, ZStringView> const BADGE_TO_SPRITE{
+    { Badge::Owner, "owner.png"_spr },
+    { Badge::Admin, "admin.png"_spr },
+    { Badge::Moderator, "mod.png"_spr },
+    { Badge::Helper, "helper.png"_spr },
+    { Badge::Supporter, "supporter.png"_spr },
+    { Badge::Verified, "verified.png"_spr },
+    { Badge::Partner, "partner.png"_spr },
+    { Badge::Developer, "dev.png"_spr },
 };
 
-std::optional<ZStringView> gsv::getBadgeSprite(gsv::Badge badge) noexcept {
+std::optional<ZStringView> getBadgeSprite(Badge badge) noexcept {
     if (auto const it = BADGE_TO_SPRITE.find(badge); it != BADGE_TO_SPRITE.end()) return it->second;
     return std::nullopt;
 }
 
-Result<gsv::PlayerIconSet> matjson::Serialize<gsv::PlayerIconSet>::fromJson(Value const& value) {
-    gsv::PlayerIconSet out;
+Result<PlayerIconSet> matjson::Serialize<PlayerIconSet>::fromJson(Value const& value) {
+    PlayerIconSet out;
 
     GEODE_UNWRAP_INTO(out.flags, value["flags"].asInt());
     GEODE_UNWRAP_INTO(out.gamemode, value["gamemodeID"].asInt());
@@ -41,8 +44,8 @@ Result<gsv::PlayerIconSet> matjson::Serialize<gsv::PlayerIconSet>::fromJson(Valu
     return Ok(std::move(out));
 }
 
-Result<gsv::ProfilePlayer> matjson::Serialize<gsv::ProfilePlayer>::fromJson(Value const& value) {
-    gsv::ProfilePlayer out;
+Result<ProfilePlayer> matjson::Serialize<ProfilePlayer>::fromJson(Value const& value) {
+    ProfilePlayer out;
 
     GEODE_UNWRAP_INTO(out.id, value["id"].asUInt());
     GEODE_UNWRAP_INTO(out.username, value["username"].asString());
@@ -62,14 +65,14 @@ Result<gsv::ProfilePlayer> matjson::Serialize<gsv::ProfilePlayer>::fromJson(Valu
 
     for (auto const& val : _badges) {
         GEODE_UNWRAP_INTO(auto _badge, val.asUInt());
-        out.badges.push_back((gsv::Badge)_badge);
+        out.badges.push_back((Badge)_badge);
     };
 
     return Ok(std::move(out));
 }
 
-Result<gsv::LeaderboardPlayer> matjson::Serialize<gsv::LeaderboardPlayer>::fromJson(Value const& value) {
-    gsv::LeaderboardPlayer out;
+Result<LeaderboardPlayer> matjson::Serialize<LeaderboardPlayer>::fromJson(Value const& value) {
+    LeaderboardPlayer out;
 
     GEODE_UNWRAP_INTO(out.id, value["id"].asUInt());
     GEODE_UNWRAP_INTO(out.rank, value["rank"].asUInt());
@@ -81,7 +84,7 @@ Result<gsv::LeaderboardPlayer> matjson::Serialize<gsv::LeaderboardPlayer>::fromJ
 
     for (auto const& val : _badges) {
         GEODE_UNWRAP_INTO(auto _badge, val.asUInt());
-        out.badges.push_back((gsv::Badge)_badge);
+        out.badges.push_back((Badge)_badge);
     };
 
     GEODE_UNWRAP_INTO(out.levelThumbnail, value["level_thumbnail"].asInt());
@@ -101,26 +104,26 @@ Result<gsv::LeaderboardPlayer> matjson::Serialize<gsv::LeaderboardPlayer>::fromJ
     return Ok(std::move(out));
 }
 
-matjson::Value matjson::Serialize<gsv::LeaderboardPlayer>::toJson(gsv::LeaderboardPlayer const& value) {
-    return Value();
-}
+// matjson::Value matjson::Serialize<LeaderboardPlayer>::toJson(LeaderboardPlayer const& value) {
+//     return Value();
+// }
 
-Result<gsv::srv::LocationData> matjson::Serialize<gsv::srv::LocationData>::fromJson(Value const& value) {
-    gsv::srv::LocationData out;
+Result<srv::LocationData> matjson::Serialize<srv::LocationData>::fromJson(Value const& value) {
+    srv::LocationData out;
 
-    GEODE_UNWRAP_INTO_IF_OK(out.country1, value["country"].as<gsv::Country>());
-    GEODE_UNWRAP_INTO_IF_OK(out.country2, value["country_2"].as<gsv::Country>());
-    GEODE_UNWRAP_INTO_IF_OK(out.subdivision, value["subdivision"].as<gsv::Subdivision>());
+    GEODE_UNWRAP_INTO_IF_OK(out.country1, value["country"].as<Country>());
+    GEODE_UNWRAP_INTO_IF_OK(out.country2, value["country_2"].as<Country>());
+    GEODE_UNWRAP_INTO_IF_OK(out.subdivision, value["subdivision"].as<Subdivision>());
 
     return Ok(std::move(out));
 }
 
-Result<gsv::srv::ProfileHeader> matjson::Serialize<gsv::srv::ProfileHeader>::fromJson(Value const& value) {
-    gsv::srv::ProfileHeader out;
+Result<srv::ProfileHeader> matjson::Serialize<srv::ProfileHeader>::fromJson(Value const& value) {
+    srv::ProfileHeader out;
 
-    GEODE_UNWRAP_INTO(out.info, value["player_info"].as<gsv::ProfilePlayer>());
-    GEODE_UNWRAP_INTO(out.icons, value["gd_icons"].as<gsv::PlayerIconSet>());
-    GEODE_UNWRAP_INTO(out.locationData, value["location_data"].as<gsv::srv::LocationData>());
+    GEODE_UNWRAP_INTO(out.info, value["player_info"].as<ProfilePlayer>());
+    GEODE_UNWRAP_INTO(out.icons, value["gd_icons"].as<PlayerIconSet>());
+    GEODE_UNWRAP_INTO(out.locationData, value["location_data"].as<srv::LocationData>());
 
     return Ok(std::move(out));
 }

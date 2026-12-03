@@ -1,17 +1,20 @@
 #include "Leaderboard.hpp"
 
+#include <gsv.hpp>
+
 #include <Geode/Geode.hpp>
 
 using namespace geode::prelude;
+using namespace gsv::prelude;
 
-Result<gsv::srv::Leaderboard> matjson::Serialize<gsv::srv::Leaderboard>::fromJson(Value const& value) {
-    gsv::srv::Leaderboard out;
+Result<srv::Leaderboard> matjson::Serialize<srv::Leaderboard>::fromJson(Value const& value) {
+    srv::Leaderboard out;
 
     GEODE_UNWRAP_INTO(auto _lb, value["leaderboard"].asArray());
     out.leaderboard.reserve(_lb.size());
 
     for (auto const& val : _lb) {
-        GEODE_UNWRAP_INTO(auto _player, val.as<gsv::LeaderboardPlayer>());
+        GEODE_UNWRAP_INTO(auto _player, val.as<LeaderboardPlayer>());
         out.leaderboard.push_back(std::move(_player));
     };
 
@@ -27,13 +30,13 @@ Result<gsv::srv::Leaderboard> matjson::Serialize<gsv::srv::Leaderboard>::fromJso
     return Ok(std::move(out));
 }
 
-matjson::Value matjson::Serialize<gsv::srv::Leaderboard>::toJson(gsv::srv::Leaderboard const& value) {
-    Value out;
-    out["leaderboard"] = value.leaderboard;
-    out["total_rows"] = value.totalRows;
-    out["total_pages"] = value.totalPages;
-    out["is_filtered"] = value.isFiltered;
-    out["last_refreshed"] = fmt::to_string(value.lastRefreshed.timeSinceEpoch().seconds());
+// matjson::Value matjson::Serialize<srv::Leaderboard>::toJson(srv::Leaderboard const& value) {
+//     Value out;
+//     out["leaderboard"] = value.leaderboard;
+//     out["total_rows"] = value.totalRows;
+//     out["total_pages"] = value.totalPages;
+//     out["is_filtered"] = value.isFiltered;
+//     out["last_refreshed"] = fmt::to_string(value.lastRefreshed.timeSinceEpoch().seconds());
 
-    return out;
-}
+//     return out;
+// }

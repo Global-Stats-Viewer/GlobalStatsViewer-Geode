@@ -2,10 +2,7 @@
 
 #include <rhatt/prelude.h>
 
-#include <cue/ListNode.hpp>
 #include <cue/RepeatingBackground.hpp>
-
-#include <Geode/ui/Style.hpp>
 
 using namespace geode::prelude;
 using namespace gsv::ui;
@@ -42,7 +39,9 @@ bool LeaderboardLayer::init() {
     addChildAtPosition(tabsBg, Anchor::Center, { 0.0f, (m_list->getScaledContentHeight() / 2.0f) - 12.0f }, false);
 
     auto tabMenuLayout = cw::layout::createRow()
-                             ->setMaxRelativeScale(0.675f);
+                             ->setMainAxisScaling(AxisScaling::Scale)
+                             ->setCrossAxisScaling(AxisScaling::None)
+                             ->setMaxRelativeScale(0.75f);
 
     auto tabMenu = CCNode::create();
     tabMenu->setID("leaderboard-tab-container");
@@ -87,8 +86,14 @@ bool LeaderboardLayer::init() {
     };
 
     for (auto& t : tabs) {
+        auto spr = GeodeTabSprite::create(t.sprite, std::move(t.text), 100.0f);
+        m_tabs[t.section] = spr;
+
         auto tab = Button::createWithNode(
-            GeodeTabSprite::create(t.sprite, std::move(t.text), 87.5f)
+            spr,
+            [this, type = t.section](auto) {
+                if (type != m_tab) loadTab(type);
+            }
         );
         tab->setID(std::move(t.id));
         tab->setScaleMultiplier(1.125f);
@@ -98,7 +103,14 @@ bool LeaderboardLayer::init() {
 
     tabMenu->updateLayout();
 
+    loadTab(LeaderboardSection::Classic);
+
     return true;
+}
+
+void LeaderboardLayer::loadTab(LeaderboardSection type) {
+    m_tab = type;
+    for (auto const& [section, spr] : m_tabs) spr->select(type == section);
 }
 
 void LeaderboardLayer::keyBackClicked() {

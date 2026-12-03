@@ -1,19 +1,20 @@
 #include "util.hpp"
 
+#include <gsv.hpp>
+
 #include <Geode/Geode.hpp>
 
 using namespace geode::prelude;
+using namespace gsv::prelude;
 
-web::WebRequest gsv::srv::baseRequest() {
-    auto mod = Mod::get();
+web::WebRequest srv::baseRequest() {
     auto loader = Loader::get();
 
     return web::WebRequest()
         .userAgent(
             fmt::format(
-                "{}/{} ({}, Geode {}, GD {})",
-                string::remove(mod->getName(), " "),
-                mod->getVersion().toVString(false),
+                "GSV-Geode/{} ({}, Geode {}, GD {})",
+                Mod::get()->getVersion().toVString(false),
                 platform::getString(),
                 loader->getVersion(),
                 loader->getGameVersion()
@@ -22,8 +23,8 @@ web::WebRequest gsv::srv::baseRequest() {
         .timeout(asp::Duration::fromSecs(15));
 }
 
-Result<gsv::srv::ErrorDetail> matjson::Serialize<gsv::srv::ErrorDetail>::fromJson(Value const& value) {
-    gsv::srv::ErrorDetail out;
+Result<srv::ErrorDetail> matjson::Serialize<srv::ErrorDetail>::fromJson(Value const& value) {
+    srv::ErrorDetail out;
 
     GEODE_UNWRAP_INTO(out.message, value["msg"].asString());
     GEODE_UNWRAP_INTO(out.type, value["type"].asString());
@@ -32,7 +33,7 @@ Result<gsv::srv::ErrorDetail> matjson::Serialize<gsv::srv::ErrorDetail>::fromJso
     return Ok(std::move(out));
 }
 
-matjson::Value matjson::Serialize<gsv::srv::ErrorDetail>::toJson(gsv::srv::ErrorDetail const& value) {
+matjson::Value matjson::Serialize<srv::ErrorDetail>::toJson(srv::ErrorDetail const& value) {
     Value out;
     out["msg"] = value.message;
     out["type"] = value.type;
@@ -41,21 +42,21 @@ matjson::Value matjson::Serialize<gsv::srv::ErrorDetail>::toJson(gsv::srv::Error
     return out;
 }
 
-Result<gsv::srv::ValidationError> matjson::Serialize<gsv::srv::ValidationError>::fromJson(Value const& value) {
-    gsv::srv::ValidationError out;
+Result<srv::ValidationError> matjson::Serialize<srv::ValidationError>::fromJson(Value const& value) {
+    srv::ValidationError out;
 
     GEODE_UNWRAP_INTO(auto _detail, value["msg"].asArray());
 
     out.detail.reserve(_detail.size());
     for (auto& val : _detail) {
-        GEODE_UNWRAP_INTO(auto _det, val.as<gsv::srv::ErrorDetail>());
+        GEODE_UNWRAP_INTO(auto _det, val.as<srv::ErrorDetail>());
         out.detail.push_back(std::move(_det));
     };
 
     return Ok(std::move(out));
 }
 
-matjson::Value matjson::Serialize<gsv::srv::ValidationError>::toJson(gsv::srv::ValidationError const& value) {
+matjson::Value matjson::Serialize<srv::ValidationError>::toJson(srv::ValidationError const& value) {
     Value out;
     out["detail"] = value.detail;
 
