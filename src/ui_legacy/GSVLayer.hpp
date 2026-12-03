@@ -1,5 +1,8 @@
 #pragma once
 
+#include "../web/server.hpp"
+#include "../web/Enums.hpp"
+
 #include <Geode/Geode.hpp>
 #include <Geode/utils/web.hpp>
 #include <Geode/loader/Event.hpp>
@@ -15,9 +18,9 @@ protected:
     void backButton(CCObject*);              //when you press back
     virtual void keyBackClicked() override;  //when you press escape
 
-    async::TaskHolder<web::WebResponse> m_listener;
+    async::TaskHolder<gsv::srv::APIResult<gsv::srv::Leaderboard>> m_listener;
 
-    matjson::Value m_data;
+    gsv::srv::Leaderboard m_data;
     cue::ListNode* m_list;
     LoadingCircle* m_loadCircle;
     CCMenu* m_pagesMenu;
@@ -57,7 +60,7 @@ public:
     void onToggleDisplay(CCObject*);
 
     void loadUsers(int);
-    void onLoadUsersFinished(matjson::Value const& data);
+    void onLoadUsersFinished();
 
     void loadLeaderboardFinished(CCArray*, const char*) override;
     void loadLeaderboardFailed(const char*) override;
@@ -74,39 +77,13 @@ enum class GSVGamemodeType {
     Creators
 };
 
-enum class GSVFilterType {
-    None = 0,
-
-    Stats_Stars = 12,
-    Stats_Diamonds = 13,
-    Stats_SecretCoins = 15,
-    Stats_UserCoins = 14,
-
-    NonDemons_Easy = 2,
-    NonDemons_Normal = 3,
-    NonDemons_Hard = 4,
-    NonDemons_Harder = 5,
-    NonDemons_Insane = 6,
-
-    Demons_Count = 1,
-    Demons_Easy = 7,
-    Demons_Medium = 8,
-    Demons_Hard = 9,
-    Demons_Insane = 10,
-    Demons_Extreme = 11,
-
-    Events_Dailies = 16,
-    Events_Weeklies = 17,
-    Events_Gauntlets = 18
-};
-
 struct GSVFilterFormat {
-    std::string search = "";
+    std::string search;
     GSVDataType dataType = GSVDataType::Global;
     GSVGamemodeType gamemodeType = GSVGamemodeType::Classic;
-    GSVFilterType filterType = GSVFilterType::None;
-    std::string country = "";
-    std::string countrySubdivision = "";
+    gsv::FilterType filterType;
+    std::string country;
+    std::string countrySubdivision;
     bool useSecondaryCountry = false;
 };
 
@@ -117,7 +94,7 @@ struct matjson::Serialize<GSVFilterFormat> {
             .search = value["search"].asString().unwrapOr(""),
             .dataType = static_cast<GSVDataType>(value["data-type"].as<int>().unwrapOr(1)),
             .gamemodeType = static_cast<GSVGamemodeType>(value["gamemode-type"].as<int>().unwrapOr(0)),
-            .filterType = static_cast<GSVFilterType>(value["filter-type"].as<int>().unwrapOr(0)),
+            .filterType = static_cast<gsv::FilterType>(value["filter-type"].as<int>().unwrapOr(0)),
             .country = value["country"].asString().unwrapOr(""),
             .countrySubdivision = value["country-subdivision"].asString().unwrapOr(""),
             .useSecondaryCountry = value["use-secondary-country"].asBool().unwrapOr(false)

@@ -1,21 +1,18 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.28)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-if ("${CMAKE_SYSTEM_NAME}" STREQUAL "iOS" OR IOS)
-    set(CMAKE_OSX_ARCHITECTURES "arm64")
-else()
-    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64")
-endif()
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+
 set(GEODE_DISABLE_PRECOMPILED_HEADERS ON)
 
-project(IntegratedDemonlist VERSION 1.7.13)
+project(GlobalStatsViewer VERSION 1.0.0)
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
-
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 
-if (NOT DEFINED ENV{GEODE_SDK})
+target_include_directories(${PROJECT_NAME} PRIVATE src)
+
+if(NOT DEFINED ENV{GEODE_SDK})
     message(FATAL_ERROR "Unable to find Geode SDK! Please define GEODE_SDK environment variable to point to Geode")
 else()
     message(STATUS "Found Geode: $ENV{GEODE_SDK}")
@@ -23,8 +20,19 @@ endif()
 
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
-### GSV ###
-CPMAddPackage("gh:dankmeme01/cue#1ea7bac")
-target_link_libraries(${PROJECT_NAME} cue)
-
 setup_geode_mod(${PROJECT_NAME})
+
+option(GSV_TESTING "Enable local testing mode" ON)
+if(GSV_TESTING)
+    target_compile_definitions(${PROJECT_NAME} PUBLIC GSV_TESTING=1)
+    set(GSV_API_BASEURL "https://api.globalstatsviewer.com/dev" CACHE STRING "" FORCE)
+else()
+    set(GSV_API_BASEURL "https://api.globalstatsviewer.com/v3" CACHE STRING "" FORCE)
+endif()
+
+set(CW_WEB_BASEURL "${GSV_API_BASEURL}" CACHE STRING "" FORCE)
+
+### GSV ###
+CPMAddPackage("gh:dankmeme01/cue#main")
+CPMAddPackage("gh:Cheeseworks/rhatts-geode-sillies#main")
+target_link_libraries(${PROJECT_NAME} cue rhatt)

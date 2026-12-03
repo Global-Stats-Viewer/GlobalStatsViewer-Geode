@@ -101,6 +101,10 @@ Result<gsv::LeaderboardPlayer> matjson::Serialize<gsv::LeaderboardPlayer>::fromJ
     return Ok(std::move(out));
 }
 
+matjson::Value matjson::Serialize<gsv::LeaderboardPlayer>::toJson(gsv::LeaderboardPlayer const& value) {
+    return Value();
+}
+
 Result<gsv::srv::LocationData> matjson::Serialize<gsv::srv::LocationData>::fromJson(Value const& value) {
     gsv::srv::LocationData out;
 

@@ -5,15 +5,14 @@
 #include <matjson.hpp>
 
 namespace gsv {
+    enum class LeaderboardSection : uint8_t {
+        Classic,
+        Platformer,
+        Overall,
+        Creators,
+    };
 
     namespace srv {
-        enum class LeaderboardSection : uint8_t {
-            Classic,
-            Platformer,
-            Overall,
-            Creators,
-        };
-
         struct Leaderboard {
             std::vector<LeaderboardPlayer> leaderboard;
             uint64_t totalRows;

@@ -29,14 +29,10 @@ void GSVLayer::keyBackClicked() {
     //m_loadingCancelled = true;
 
     CCDirector::sharedDirector()->popSceneWithTransition(0.5f, PopTransition::kPopTransitionFade);
-
-    return;
 }
 
 void GSVLayer::backButton(CCObject* sender) {
     keyBackClicked();
-
-    return;
 }
 
 bool GSVLayer::init() {
@@ -285,46 +281,34 @@ void GSVLayer::reload(CCObject* sender) {
     if (m_usersLoaded) {
         loadUsers(m_page);
     }
-
-    return;
 }
 
 void GSVLayer::pageLeft(CCObject* sender) {
     m_page -= 1;
 
     loadUsers(m_page);
-
-    return;
 }
 
 void GSVLayer::pageRight(CCObject* sender) {
     m_page += 1;
 
     loadUsers(m_page);
-
-    return;
 }
 
 void GSVLayer::pageFirst(CCObject* sender) {
     m_page = 1;
 
     loadUsers(m_page);
-
-    return;
 }
 
 void GSVLayer::pageLast(CCObject* sender) {
-    m_page = m_data["info"]["additional_info"]["number_of_pages"].as<int>().unwrapOr(0);
+    m_page = m_data.totalPages;
 
     loadUsers(m_page);
-
-    return;
 }
 
 void GSVLayer::pageGoTo(CCObject* sender) {
-    GSVPagePopup::create(m_page, m_data["info"]["additional_info"]["number_of_pages"].as<int>().unwrapOr(999))->show();
-
-    return;
+    GSVPagePopup::create(m_page, m_data.totalPages)->show();
 }
 
 void GSVLayer::onTab(CCObject* sender) {
@@ -346,8 +330,6 @@ void GSVLayer::onTab(CCObject* sender) {
     Mod::get()->setSavedValue<GSVFilterFormat>("gsv-filter", filter);
 
     loadUsers(1);
-
-    return;
 }
 
 void GSVLayer::onSearch(CCObject* sender) {
@@ -360,14 +342,10 @@ void GSVLayer::onSearch(CCObject* sender) {
     Mod::get()->setSavedValue<GSVFilterFormat>("gsv-filter", filter);
 
     loadUsers(1);
-
-    return;
 }
 
 void GSVLayer::onFilter(CCObject* sender) {
     GSVFilterPopup::create()->show();
-
-    return;
 }
 
 void GSVLayer::onClearSearch(CCObject* sender) {
@@ -376,7 +354,6 @@ void GSVLayer::onClearSearch(CCObject* sender) {
     filter.search = "";
     Mod::get()->setSavedValue<GSVFilterFormat>("gsv-filter", filter);
     loadUsers(1);
-    return;
 }
 
 void GSVLayer::onToggleDisplay(CCObject* sender) {
@@ -398,8 +375,6 @@ void GSVLayer::onToggleDisplay(CCObject* sender) {
     if (m_usersLoaded) {
         loadUsers(m_page);
     }
-
-    return;
 }
 
 void GSVLayer::loadUsers(int page) {
@@ -425,9 +400,9 @@ void GSVLayer::loadUsers(int page) {
     if (auto sm = m_list->getChildByID("search-menu")) sm->setVisible(false);
 
     auto filter = Mod::get()->getSavedValue<GSVFilterFormat>("gsv-filter", GSVFilterFormat{});
-    if (filter.gamemodeType == GSVGamemodeType::Platformer && (filter.filterType == GSVFilterType::Events_Dailies ||
-                                                               filter.filterType == GSVFilterType::Events_Weeklies ||
-                                                               filter.filterType == GSVFilterType::Events_Gauntlets)) filter.filterType = GSVFilterType::None;  // temporarily set the filter to none if the filter is an event type in platformer
+    // if (filter.gamemodeType == GSVGamemodeType::Platformer && (filter.filterType == gsv::FilterType::Events_Dailies ||
+    //    filter.filterType == gsv::FilterType::Events_Weeklies ||
+    //    filter.filterType == gsv::FilterType::Events_Gauntlets)) filter.filterType = gsv::FilterType::None;  // temporarily set the filter to none if the filter is an event type in platformer
 
     std::map<GSVGamemodeType, std::string> gamemodeMap = {
         { GSVGamemodeType::Classic, "classic" },
@@ -435,32 +410,21 @@ void GSVLayer::loadUsers(int page) {
         { GSVGamemodeType::Creators, "creator" }
     };
 
-    auto req = web::WebRequest();
-    req.param("page", page);
-    req.param("dataType", (filter.dataType == GSVDataType::Global) ? "global" : "default");
-    req.param("gamemode", gamemodeMap[filter.gamemodeType]);
-    req.param("filter", (int)filter.filterType);
-    req.param("country", filter.country);
-    req.param("subdivision", filter.countrySubdivision);
-    req.param("includeSecondary", filter.useSecondaryCountry);
-    req.param("search", filter.search);
-
-    std::string dataURL = "https://api.globalstatsviewer.com/api/leaderboard";
     m_listener.spawn(
-        req.get(dataURL),
-        [&](web::WebResponse value) {
-            if (value.ok() && value.json().isOk() && !value.json().isErr()) {
-                m_data = value.json().unwrapOrDefault();
+        gsv::srv::req::getLeaderboards(std::nullopt, m_page),
+        [&](gsv::srv::APIResult<gsv::srv::Leaderboard> res) {
+            if (res.isOk()) {
+                m_data = std::move(res.unwrap());
 
                 m_loadCircle->fadeAndRemove();
                 m_usersLoaded = true;
                 log::info("Data loaded!");
 
-                onLoadUsersFinished(m_data);
+                onLoadUsersFinished();
             } else {
                 m_loadCircle->fadeAndRemove();
 
-                m_errorText->setCString(fmt::format("Something went wrong...\n(Code: {}, JSON Error: {})", value.code(), value.json().isErr()).c_str());
+                m_errorText->setCString(fmt::format("Something went wrong...\n({})", res.unwrapErr().detail[0].message).c_str());
                 m_errorText->setVisible(true);
 
                 m_usersLoaded = true;
@@ -532,11 +496,9 @@ void GSVLayer::loadUsers(int page) {
     m_usersLoaded = true;
 
     m_loadCircle->fadeAndRemove();*/
-
-    return;
 }
 
-void GSVLayer::onLoadUsersFinished(matjson::Value const& data) {
+void GSVLayer::onLoadUsersFinished() {
     auto director = CCDirector::sharedDirector();
     auto size = director->getWinSize();
 
@@ -544,7 +506,7 @@ void GSVLayer::onLoadUsersFinished(matjson::Value const& data) {
 
     m_pagesMenu->setVisible(m_usersLoaded);
     m_left->setVisible(m_page > 1);
-    m_right->setVisible(data["info"]["additional_info"]["number_of_pages"].as<int>().unwrapOr(0) > m_page + 1);
+    m_right->setVisible(m_data.totalPages > m_page + 1);
     m_first->setVisible(m_left->isVisible());
     m_last->setVisible(m_right->isVisible());
     if (m_select) m_select->removeMeAndCleanup();
@@ -567,7 +529,7 @@ void GSVLayer::onLoadUsersFinished(matjson::Value const& data) {
     m_pagesMenu->addChild(m_select);
 
     //pages label
-    auto pagesLabel = CCLabelBMFont::create(fmt::format("Page {} of {}", m_page, data["info"]["additional_info"]["number_of_pages"].as<int>().unwrapOr(0)).c_str(), "goldFont.fnt");
+    auto pagesLabel = CCLabelBMFont::create(fmt::format("Page {} of {}", m_page, m_data.totalPages).c_str(), "goldFont.fnt");
     pagesLabel->setID("pages-label");
     pagesLabel->setAnchorPoint({ 1.f, 0.f });
     pagesLabel->setScale(0.45f);
@@ -587,15 +549,11 @@ void GSVLayer::onLoadUsersFinished(matjson::Value const& data) {
 
     // TODO: proper error handling; this will crash if we receive invalid data lol
     // i think i prevented that, it'll at least return a blank list if we get invalid data - mocha
-    for (auto user : data["leaderboard_data"].asArray().unwrapOr(std::vector<matjson::Value>{})) {
+    for (auto const& user : m_data.leaderboard) {
         // SETUP DATA
-        auto profileData = user["profile"];
-        auto countryData = user["country_data"];
-        auto hardestData = user["hardest_data"];
-        auto pointsTypeData = user["points_type"];
-        auto lbPosition = user["position"].as<int>().unwrapOr(0);
-        auto points = user["points"].as<float>().unwrapOr(0.f);
-        auto truncPoints = user["truncated_points"].asString().unwrapOr("");
+        auto const& profileData = user.username;
+        auto const& lbPosition = user.rank;
+        auto const& points = user.metric;
 
         // CELL STUFF
         auto cell = CCLayer::create();
@@ -609,43 +567,34 @@ void GSVLayer::onLoadUsersFinished(matjson::Value const& data) {
         placementLabel->setID("placement-label");
         cell->addChild(placementLabel);
 
-        auto usernameLabel = CCLabelBMFont::create(GSVUtils::trimUnicode(profileData["username"].asString().unwrapOr("Unknown"), true).c_str(), "goldFont.fnt");  // will be a button eventually
+        auto usernameLabel = CCLabelBMFont::create(GSVUtils::trimUnicode(profileData, true).c_str(), "goldFont.fnt");  // will be a button eventually
         usernameLabel->setAnchorPoint({ 0.f, 0.5f });
         usernameLabel->setScale(0.5f);
         usernameLabel->setPosition({ 60.f, 15.f });
         usernameLabel->setID("username-label");
         cell->addChild(usernameLabel);
 
-        std::map<GSVFilterType, std::string> statIconMap = {
-            { GSVFilterType::None, "GJ_pointsIcon_001.png" },
-            { GSVFilterType::Stats_Stars, "GJ_starsIcon_001.png" },
-            { GSVFilterType::Stats_Diamonds, "GJ_diamondsIcon_001.png" },
-            { GSVFilterType::Stats_SecretCoins, "secretCoinUI_001.png" },
-            { GSVFilterType::Stats_UserCoins, "secretCoinUI2_001.png" },
-            { GSVFilterType::NonDemons_Easy, "diffIcon_01_btn_001.png" },
-            { GSVFilterType::NonDemons_Normal, "diffIcon_02_btn_001.png" },
-            { GSVFilterType::NonDemons_Hard, "diffIcon_03_btn_001.png" },
-            { GSVFilterType::NonDemons_Harder, "diffIcon_04_btn_001.png" },
-            { GSVFilterType::NonDemons_Insane, "diffIcon_05_btn_001.png" },
-            { GSVFilterType::Demons_Count, "diffIcon_06_btn_001.png" },  // TODO: change this icon to something better since rn this will just match hard demon count - mocha
-            { GSVFilterType::Demons_Easy, "diffIcon_07_btn_001.png" },
-            { GSVFilterType::Demons_Medium, "diffIcon_08_btn_001.png" },
-            { GSVFilterType::Demons_Hard, "diffIcon_06_btn_001.png" },
-            { GSVFilterType::Demons_Insane, "diffIcon_09_btn_001.png" },
-            { GSVFilterType::Demons_Extreme, "diffIcon_10_btn_001.png" },
-            { GSVFilterType::Events_Dailies, "gj_dailyCrown_001.png" },
-            { GSVFilterType::Events_Weeklies, "gj_weeklyCrown_001.png" },
-            { GSVFilterType::Events_Gauntlets, "island_demon_001.png" }
+        std::map<gsv::FilterType, ZStringView> statIconMap = {
+            // { gsv::FilterType::None, "GJ_pointsIcon_001.png" },
+            { gsv::FilterType::Easy, "diffIcon_01_btn_001.png" },
+            { gsv::FilterType::Normal, "diffIcon_02_btn_001.png" },
+            { gsv::FilterType::Hard, "diffIcon_03_btn_001.png" },
+            { gsv::FilterType::Harder, "diffIcon_04_btn_001.png" },
+            { gsv::FilterType::Insane, "diffIcon_05_btn_001.png" },
+            { gsv::FilterType::EasyDemon, "diffIcon_07_btn_001.png" },
+            { gsv::FilterType::MediumDemon, "diffIcon_08_btn_001.png" },
+            { gsv::FilterType::HardDemon, "diffIcon_06_btn_001.png" },
+            { gsv::FilterType::InsaneDemon, "diffIcon_09_btn_001.png" },
+            { gsv::FilterType::ExtremeDemon, "diffIcon_10_btn_001.png" },
         };
 
         if (Mod::get()->getSavedValue<bool>("gsv-show-stat-icons", true)) {
-            if (static_cast<int>(filter.filterType) < 0) filter.filterType = GSVFilterType::None;  // because for some reason negative filter types exist???
+            // if (static_cast<int>(filter.filterType) < 0) filter.filterType = gsv::FilterType::None;  // because for some reason negative filter types exist???
             // no seriously, how does this happen???
             // i ALWAYS set the filters to "0" or None, -1 shouldn't even ever happen because 0 IS THE DEFAULT
             // afaik there's no other code in the mod that sets the filter to "-1" - mocha
 
             auto statIcon = CCSprite::createWithSpriteFrameName(statIconMap[filter.filterType].c_str());
-            if (filter.filterType == GSVFilterType::Stats_Stars && filter.gamemodeType == GSVGamemodeType::Platformer) statIcon = CCSprite::createWithSpriteFrameName("GJ_moonsIcon_001.png");
             if (filter.gamemodeType == GSVGamemodeType::Creators) statIcon = CCSprite::createWithSpriteFrameName("GJ_hammerIcon_001.png");
             GSVUtils::scaleToContentSize(statIcon, 18.f, 18.f);
             statIcon->setPosition({ 340.f, 15.f });
@@ -653,22 +602,22 @@ void GSVLayer::onLoadUsersFinished(matjson::Value const& data) {
             statIcon->setID("stat-icon");
             cell->addChild(statIcon);
 
-            auto pointsLabel = CCLabelBMFont::create(((statDisplayType == GSVStatDisplayType::Truncated) ? truncPoints : GSVUtils::formatNumber(points, statDisplayType)).c_str(), "bigFont.fnt");
-            if (points < 1000.f) pointsLabel->setString(fmt::format("{}", static_cast<int>(floor(points))).c_str());
-            pointsLabel->setAnchorPoint({ 1.f, 0.5f });
-            pointsLabel->setScale(0.5f);
-            pointsLabel->setPosition({ 315.f, 15.f });
-            pointsLabel->setID("points-label");
-            cell->addChild(pointsLabel);
-        } else {
-            auto pointsStr = fmt::format("{} {}", ((statDisplayType == GSVStatDisplayType::Truncated) ? truncPoints : GSVUtils::formatNumber(points, statDisplayType)), pointsTypeData["display_filter"].asString().unwrapOr("Points"));
-            if (points < 1000.f) pointsStr = fmt::format("{} {}", static_cast<int>(floor(points)), pointsTypeData["display_filter"].asString().unwrapOr("Points"));
-            auto pointsLabel = CCLabelBMFont::create(pointsStr.c_str(), "bigFont.fnt");
-            pointsLabel->setAnchorPoint({ 1.f, 0.5f });
-            pointsLabel->setScale(0.5f);
-            pointsLabel->setPosition({ 340.f, 15.f });
-            pointsLabel->setID("points-label");
-            cell->addChild(pointsLabel);
+            //     auto pointsLabel = CCLabelBMFont::create(((statDisplayType == GSVStatDisplayType::Truncated) ? numToAbbreviatedString(points) : GSVUtils::formatNumber(points, statDisplayType)).c_str(), "bigFont.fnt");
+            //     if (points < 1000.f) pointsLabel->setString(fmt::format("{}", static_cast<int>(floor(points))).c_str());
+            //     pointsLabel->setAnchorPoint({ 1.f, 0.5f });
+            //     pointsLabel->setScale(0.5f);
+            //     pointsLabel->setPosition({ 315.f, 15.f });
+            //     pointsLabel->setID("points-label");
+            //     cell->addChild(pointsLabel);
+            // } else {
+            //     auto pointsStr = fmt::format("{} {}", ((statDisplayType == GSVStatDisplayType::Truncated) ? numToAbbreviatedString(points) : GSVUtils::formatNumber(points, statDisplayType)), pointsTypeData["display_filter"].asString().unwrapOr("Points"));
+            //     if (points < 1000.f) pointsStr = fmt::format("{} {}", static_cast<int>(floor(points)), pointsTypeData["display_filter"].asString().unwrapOr("Points"));
+            //     auto pointsLabel = CCLabelBMFont::create(pointsStr.c_str(), "bigFont.fnt");
+            //     pointsLabel->setAnchorPoint({ 1.f, 0.5f });
+            //     pointsLabel->setScale(0.5f);
+            //     pointsLabel->setPosition({ 340.f, 15.f });
+            //     pointsLabel->setID("points-label");
+            //     cell->addChild(pointsLabel);
         }
 
         m_list->addCell(cell);
@@ -716,7 +665,7 @@ void GSVLayer::onLoadUsersFinished(matjson::Value const& data) {
     searchMenu->addChild(clearButton);
 
     m_searchInput = TextInput::create(353.3f, "Search...");
-    m_searchInput->setString(searchQuery.c_str());
+    m_searchInput->setString(searchQuery);
     m_searchInput->setAnchorPoint({ 0.f, 0.5f });
     m_searchInput->setPosition({ 7.0f, 15.0f });
     m_searchInput->setAlignment(Label::Alignment::Left);
@@ -728,8 +677,6 @@ void GSVLayer::onLoadUsersFinished(matjson::Value const& data) {
     searchMenu->addChild(m_searchInput);
 
     m_loadCircle->fadeAndRemove();
-
-    return;
 }
 
 void GSVLayer::loadLeaderboardFinished(CCArray* scores, const char* key) {  // UNUSED
@@ -749,16 +696,12 @@ void GSVLayer::loadLeaderboardFinished(CCArray* scores, const char* key) {  // U
     m_usersLoaded = true;
 
     m_loadCircle->fadeAndRemove();
-
-    return;
 }
 
 void GSVLayer::loadLeaderboardFailed(const char* key) {  // UNUSED
     m_errorText->setVisible(true);
 
     m_loadCircle->fadeAndRemove();
-
-    return;
 }
 
 GSVLayer* GSVLayer::create() {

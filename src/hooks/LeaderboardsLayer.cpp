@@ -9,7 +9,7 @@ Change this later, this is just for testing stuff and is not at all polished lol
 #include <Geode/Geode.hpp>
 
 //other headers
-#include "../ui/GSVLayer.hpp"
+#include <ui/leaderboard/LeaderboardLayer.hpp>
 #include <Geode/modify/LeaderboardsLayer.hpp>
 #include "../GSVUtils.hpp"
 
@@ -25,8 +25,6 @@ class $modify(GSVLeaderboardsLayer, LeaderboardsLayer) {
 
     void testCallback(CCObject*) {
         GSVUtils::getCompletionData();
-
-        return;
     }
 
     bool init(LeaderboardType p0, LeaderboardStat p1) {
@@ -35,17 +33,15 @@ class $modify(GSVLeaderboardsLayer, LeaderboardsLayer) {
         auto size = CCDirector::sharedDirector()->getWinSize();
 
         //add a button that opens the GSV menu
-        auto menu = CCMenu::create();
-        menu->setPosition({ 0, 0 });
 
-        auto spr = CircleButtonSprite::create(CCLabelBMFont::create("GSV", "bigFont.fnt"));
-        auto gsvBtn = CCMenuItemExt::createSpriteExtra(spr, [](auto) { GSVLayer::callback(nullptr); });
-        gsvBtn->setID("gsv-button"_spr);
-        gsvBtn->setPosition({ size.width - 50, size.height - 50 });
-        gsvBtn->setZOrder(10);
+        auto btn = Button::createWithNode(
+            CircleButtonSprite::create(Label::create("GSV", "bigFont.fnt")),
+            [](auto) {
+                pushSceneWithLayer(gsv::ui::LeaderboardLayer::create());
+            }
+        );
 
-        menu->addChild(gsvBtn);
-        this->addChild(menu);
+        addChildAtPosition(btn, Anchor::TopRight, { -50.0f, -50.0f }, false);
 
         return true;
     }

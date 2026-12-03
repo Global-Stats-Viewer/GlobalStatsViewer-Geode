@@ -2,6 +2,8 @@
 
 #include "util.hpp"
 
+#include <rhatt/util/WebRes.hpp>
+
 using namespace geode::prelude;
 
 gsv::srv::ValidationError gsv::srv::makeError(std::string message, std::string type, std::string input) {
@@ -54,20 +56,20 @@ arc::Future<gsv::srv::APIResult<gsv::srv::Leaderboard>> gsv::srv::req::getLeader
     req.param("exclusive", false);
     req.param("include_secondary", includeSecCountry);
 
-    co_return parse<Leaderboard>(co_await req.get("https://api.globalstatsviewer.com/v3/leaderboard"));
+    co_return parse<Leaderboard>(co_await req.get("/leaderboard"_api));
 }
 
 arc::Future<gsv::srv::APIResult<std::vector<gsv::Country>>> gsv::srv::req::getCountries() {
     auto req = baseRequest();
-    co_return parseArray<Country>(co_await req.get("https://api.globalstatsviewer.com/v3/countries"));
+    co_return parseArray<Country>(co_await req.get("/countries"_api));
 }
 
 arc::Future<gsv::srv::APIResult<std::vector<gsv::Subdivision>>> gsv::srv::req::getSubdivisions() {
     auto req = baseRequest();
-    co_return parseArray<Subdivision>(co_await req.get("https://api.globalstatsviewer.com/v3/subdivisions"));
+    co_return parseArray<Subdivision>(co_await req.get("/subdivisions"_api));
 }
 
 arc::Future<gsv::srv::APIResult<gsv::srv::ProfileHeader>> gsv::srv::req::getProfileHeader(uint64_t id) {
     auto req = baseRequest();
-    co_return parse<ProfileHeader>(co_await req.get(fmt::format("https://api.globalstatsviewer.com/v3/profile/{}/header", id)));
+    co_return parse<ProfileHeader>(co_await req.get(fmt::format("/profile/{}/header"_api, id)));
 }

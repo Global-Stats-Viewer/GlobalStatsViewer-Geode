@@ -26,3 +26,14 @@ Result<gsv::srv::Leaderboard> matjson::Serialize<gsv::srv::Leaderboard>::fromJso
 
     return Ok(std::move(out));
 }
+
+matjson::Value matjson::Serialize<gsv::srv::Leaderboard>::toJson(gsv::srv::Leaderboard const& value) {
+    Value out;
+    out["leaderboard"] = value.leaderboard;
+    out["total_rows"] = value.totalRows;
+    out["total_pages"] = value.totalPages;
+    out["is_filtered"] = value.isFiltered;
+    out["last_refreshed"] = fmt::to_string(value.lastRefreshed.timeSinceEpoch().seconds());
+
+    return out;
+}

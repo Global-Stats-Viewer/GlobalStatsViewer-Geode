@@ -306,7 +306,7 @@ bool GSVFilterPopup::init() {
 
 void GSVFilterPopup::onApply(CCObject* sender) {
     auto filter = Mod::get()->getSavedValue<GSVFilterFormat>("gsv-filter", GSVFilterFormat{});
-    filter.filterType = static_cast<GSVFilterType>(m_filter);
+    filter.filterType = static_cast<gsv::FilterType>(m_filter);
     filter.dataType = static_cast<GSVDataType>(m_dataType);
     filter.country = m_country;
     filter.countrySubdivision = m_subdivision;
@@ -323,7 +323,7 @@ void GSVFilterPopup::onApply(CCObject* sender) {
 }
 
 void GSVFilterPopup::resetFilters(CCObject* sender) {
-    m_filter = static_cast<int>(GSVFilterType::None);
+    m_filter = static_cast<int>(gsv::FilterType::ClassicPoints);
     onSelectFilter(sender);
 
     m_reset->setOpacity(128);
