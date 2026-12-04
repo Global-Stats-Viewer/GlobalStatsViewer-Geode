@@ -1,5 +1,7 @@
 #include "LeaderboardLayer.hpp"
 
+#include <gsv.hpp>
+
 #include <rhatt/prelude.h>
 
 #include <cue/RepeatingBackground.hpp>
@@ -80,7 +82,7 @@ bool LeaderboardLayer::init() {
         TabData{
             "creators-btn",
             "particle_196_001.png",
-            "Creators",
+            "Creator",
             LeaderboardSection::Creators,
         },
     };

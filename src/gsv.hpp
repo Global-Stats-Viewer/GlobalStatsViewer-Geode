@@ -5,6 +5,8 @@
 
 #include <ui/prelude.hpp>
 
+#include <cue/Util.hpp>
+
 namespace gsv::prelude {
     using namespace ::gsv;
     using namespace ::gsv::ui;

@@ -37,6 +37,9 @@
             "GSV_btns": [
                 "resources/gsv/btns/*.png"
             ],
+            "GSV_logos": [
+                "resources/gsv/projectLogos/*.png"
+            ],
             "PR_Sprites": [
                 "resources/profile-rankings/*.png"
             ],
