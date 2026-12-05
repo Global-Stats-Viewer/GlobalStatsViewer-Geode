@@ -7,6 +7,8 @@
 
 #include <cue/Util.hpp>
 
+#include <Geode/ui/Toggler.hpp>
+
 namespace gsv::prelude {
     using namespace ::gsv;
     using namespace ::gsv::ui;

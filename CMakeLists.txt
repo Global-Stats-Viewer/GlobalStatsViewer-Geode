@@ -32,7 +32,6 @@ endif()
 
 set(CW_WEB_BASEURL "${GSV_API_BASEURL}" CACHE STRING "" FORCE)
 
-### GSV ###
 CPMAddPackage("gh:dankmeme01/cue#main")
 CPMAddPackage("gh:Cheeseworks/rhatts-geode-sillies#main")
 target_link_libraries(${PROJECT_NAME} cue rhatt)

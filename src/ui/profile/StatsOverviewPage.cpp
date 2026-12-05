@@ -9,7 +9,7 @@
 using namespace geode::prelude;
 using namespace gsv::ui;
 
-bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const& header) {
+bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* header) {
     if (!Popup::init({ 455.0f, 270.0f })) return false;
 
     setID("stats-overview"_spr);
@@ -139,10 +139,10 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const& heade
         return nullptr;
     };
 
-    createCountryBadge(header.locationData.country1);
-    createCountryBadge(header.locationData.country2);
+    createCountryBadge(header->locationData.country1);
+    createCountryBadge(header->locationData.country2);
 
-    if (header.locationData.subdivision.has_value()) {
+    if (header->locationData.subdivision.has_value()) {
         auto badge = LazySprite::create({ size, size });
 
         badge->setLoadCallback([badge, size](Result<> res) {
@@ -150,12 +150,179 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const& heade
             if (res.isOk()) cue::rescaleToMatch(badge, size);
         });
 
-        badge->loadFromUrl(fmt::format("https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/{}.png", string::toLower(header.locationData.subdivision->isoCode)));
+        badge->loadFromUrl(fmt::format("https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/{}.png", string::toLower(header->locationData.subdivision->isoCode)));
 
         countryMenu->addChild(badge);
     };
 
     countryMenu->updateLayout();
+
+    auto statsTabMenuBg = CCNode::create();
+    statsTabMenuBg->setID("stats-tabs-container");
+    statsTabMenuBg->setContentSize({ paddedWidth - 125.0f, 40.0f });
+
+    cue::attachBackground(
+        statsTabMenuBg,
+        {
+            .sidePadding = 0.0f,
+            .verticalPadding = 0.0f,
+            // .texture = "GJ_square06.png",
+        }
+    );
+
+    m_mainLayer->addChildAtPosition(statsTabMenuBg, Anchor::BottomLeft, { PADDING_X / 2.0f, 10.0f });
+
+    auto statsTabMenuLayout = cw::layout::createRow()
+                                  ->setMainAxisAlignment(MainAxisAlignment::Even)
+                                  ->setMainAxisScaling(AxisScaling::Scale)
+                                  ->setCrossAxisScaling(AxisScaling::Scale)
+                                  ->setMinRelativeScale(0.475f);
+
+    auto statsTabMenu = CCNode::create();
+    statsTabMenu->setAnchorPoint({ 0.5f, 0.5f });
+    statsTabMenu->setContentSize(statsTabMenuBg->getContentSize() - 7.5f);
+    statsTabMenu->setLayout(statsTabMenuLayout);
+
+    statsTabMenuBg->addChildAtPosition(statsTabMenu, Anchor::Center);
+
+    struct StatsMenuTabData {
+        std::string id;
+        ZStringView icon;
+        ProfileTabs tab;
+    };
+
+    auto statsTabs = std::array{
+        StatsMenuTabData{
+            "overview-btn",
+            "GSV_overview.png"_spr,
+            ProfileTabs::Overview,
+        },
+        StatsMenuTabData{
+            "completions-btn",
+            "dtrack_full_001.png",
+            ProfileTabs::Completions,
+        },
+        StatsMenuTabData{
+            "opinions-btn",
+            "GSV_opinions.png"_spr,
+            ProfileTabs::Opinions,
+        },
+        StatsMenuTabData{
+            "created-btn",
+            "GSV_created.png"_spr,
+            ProfileTabs::Created,
+        },
+    };
+
+    auto const createSpr = [](ZStringView icon, bool on) {
+        auto spr = CCSprite::createWithSpriteFrameName(icon.c_str());
+        if (!on) spr->setColor({ 100, 100, 100 });
+
+        return spr;
+    };
+
+    auto const createAdvanced = [&createSpr, &statsTabMenu]() {
+        auto advanced = Toggler::create(
+            createSpr("dtrack_pillar_001.png", false),
+            createSpr("dtrack_pillar_001.png", true)
+        );
+        advanced->setID("advanced-overview-btn");
+        advanced->setScaleMultiplier(1.25f);
+
+        statsTabMenu->addChild(advanced);
+    };
+
+    for (auto& tab : statsTabs) {
+        auto btn = Toggler::create(
+            createSpr(tab.icon, false),
+            createSpr(tab.icon, true)
+        );
+        btn->setID(std::move(tab.id));
+        btn->setScaleMultiplier(1.25f);
+
+        statsTabMenu->addChild(btn);
+
+        if (tab.tab == ProfileTabs::Overview) createAdvanced();
+    };
+
+    statsTabMenu->updateLayout();
+
+    auto linksMenuBg = CCNode::create();
+    linksMenuBg->setID("links-container");
+    linksMenuBg->setAnchorPoint({ 1.0f, 0.0f });
+    linksMenuBg->setContentSize({ 115.0f, 40.0f });
+
+    cue::attachBackground(
+        linksMenuBg,
+        {
+            .sidePadding = 0.0f,
+            .verticalPadding = 0.0f,
+            // .texture = "GJ_square06.png",
+        }
+    );
+
+    m_mainLayer->addChildAtPosition(linksMenuBg, Anchor::BottomRight, { -(PADDING_X / 2.0f), 10.0f });
+
+    auto linksMenuLayout = cw::layout::createRow()
+                               ->setMainAxisAlignment(MainAxisAlignment::Even)
+                               ->setMainAxisScaling(AxisScaling::Scale)
+                               ->setCrossAxisScaling(AxisScaling::Scale)
+                               ->setMinRelativeScale(0.475f);
+
+    auto linksMenu = CCNode::create();
+    linksMenu->setAnchorPoint({ 0.5f, 0.5f });
+    linksMenu->setContentSize(linksMenuBg->getContentSize() - 7.5f);
+    linksMenu->setLayout(linksMenuLayout);
+
+    linksMenuBg->addChildAtPosition(linksMenu, Anchor::Center);
+
+    auto linkBtns = std::array{
+        cw::LinkButton{
+            "website-btn",
+            "gsvIcon.png"_spr,
+            [header](auto) {
+                // TODO
+                cw::showAlert(
+                    "Profile",
+                    "Would you like to <cc>view this profile page</c> on the GSV website?",
+                    "No",
+                    "Yes",
+                    [header](auto, bool ok) {
+                        if (ok) web::openLinkInBrowser(fmt::format("https://globalstatsviewer.com/users/{}", header->info.id));
+                    }
+                );
+            },
+        },
+        cw::LinkButton{
+            "supporter-btn",
+            "kofiIcon.png"_spr,
+            [this](auto) {
+                cw::popups::showSupport();
+            },
+        },
+    };
+
+    for (auto& linkBtn : linkBtns) {
+        auto btn = Button::createWithSpriteFrameName(
+            linkBtn.sprite,
+            std::move(linkBtn.callback)
+        );
+        btn->setID(std::move(linkBtn.id));
+        btn->setScaleMultiplier(1.25f);
+
+        linksMenu->addChild(btn);
+    };
+
+    linksMenu->updateLayout();
+
+    // struct StatsMenuData {
+    //     ProfileTabs tab;
+    //     StatsMenuBase* menu;
+    // };
+
+    // auto menus = std::array{
+    //     StatsMenuData{},
+    // };
 
     return true;
 }
@@ -183,7 +350,7 @@ void StatsOverviewPage::onEnter() {
     };
 }
 
-StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, srv::ProfileHeader const& header) {
+StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, srv::ProfileHeader const* header) {
     auto ret = new StatsOverviewPage();
     if (ret->init(score, header)) {
         ret->autorelease();

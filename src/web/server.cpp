@@ -59,20 +59,20 @@ arc::Future<srv::APIResult<srv::Leaderboard>> srv::req::getLeaderboards(
     req.param("exclusive", false);
     req.param("include_secondary", includeSecCountry);
 
-    co_return parse<Leaderboard>(co_await req.get("/leaderboard"_api));
+    co_return parse<Leaderboard>(co_await req.get("/leaderboard"_url));
 }
 
 arc::Future<srv::APIResult<std::vector<Country>>> srv::req::getCountries() {
     auto req = baseRequest();
-    co_return parseArray<Country>(co_await req.get("/countries"_api));
+    co_return parseArray<Country>(co_await req.get("/countries"_url));
 }
 
 arc::Future<srv::APIResult<std::vector<Subdivision>>> srv::req::getSubdivisions() {
     auto req = baseRequest();
-    co_return parseArray<Subdivision>(co_await req.get("/subdivisions"_api));
+    co_return parseArray<Subdivision>(co_await req.get("/subdivisions"_url));
 }
 
 arc::Future<srv::APIResult<srv::ProfileHeader>> srv::req::getProfileHeader(uint64_t id) {
     auto req = baseRequest();
-    co_return parse<ProfileHeader>(co_await req.get(fmt::format("/profile/{}/header"_api, id)));
+    co_return parse<ProfileHeader>(co_await req.get(fmt::format("/profile/{}/header"_url, id)));
 }
