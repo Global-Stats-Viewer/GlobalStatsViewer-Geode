@@ -1,6 +1,9 @@
 #include <gsv.hpp>
 
-#include <Geode/Geode.hpp>
+#include <web/server.hpp>
+#include <web/Profile.hpp>
+
+#include <ui/profile/StatsOverviewPage.hpp>
 
 #include <Geode/modify/ProfilePage.hpp>
 

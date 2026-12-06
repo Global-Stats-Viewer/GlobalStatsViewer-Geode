@@ -1,6 +1,6 @@
 #pragma once
 
-#include <matjson.hpp>
+using namespace geode::prelude;
 
 namespace gsv {
     struct Country {
@@ -29,12 +29,12 @@ namespace gsv {
 
 template <>
 struct matjson::Serialize<gsv::Country> final {
-    static geode::Result<gsv::Country> fromJson(Value const& value);
+    static Result<gsv::Country> fromJson(Value const& value);
     static Value toJson(gsv::Country const& value);
 };
 
 template <>
 struct matjson::Serialize<gsv::Subdivision> final {
-    static geode::Result<gsv::Subdivision> fromJson(Value const& value);
+    static Result<gsv::Subdivision> fromJson(Value const& value);
     static Value toJson(gsv::Subdivision const& value);
 };

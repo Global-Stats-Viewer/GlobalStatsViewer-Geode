@@ -2,9 +2,7 @@
 
 #include "Countries.hpp"
 
-#include <matjson.hpp>
-
-#include <Geode/utils/ZStringView.hpp>
+using namespace geode::prelude;
 
 namespace gsv {
     enum class Badge : uint8_t {
@@ -23,7 +21,7 @@ namespace gsv {
         Developer,
     };
 
-    std::optional<geode::ZStringView> getBadgeSprite(Badge badge) noexcept;
+    std::optional<ZStringView> getBadgeSprite(Badge badge) noexcept;
 
     struct PlayerIconSet {
         int8_t flags = 1;
@@ -92,30 +90,30 @@ namespace gsv {
 
 template <>
 struct matjson::Serialize<gsv::PlayerIconSet> final {
-    static geode::Result<gsv::PlayerIconSet> fromJson(Value const& value);
+    static Result<gsv::PlayerIconSet> fromJson(Value const& value);
     static Value toJson(gsv::PlayerIconSet const& value);
 };
 
 template <>
 struct matjson::Serialize<gsv::ProfilePlayer> final {
-    static geode::Result<gsv::ProfilePlayer> fromJson(Value const& value);
+    static Result<gsv::ProfilePlayer> fromJson(Value const& value);
     static Value toJson(gsv::ProfilePlayer const& value);
 };
 
 template <>
 struct matjson::Serialize<gsv::LeaderboardPlayer> final {
-    static geode::Result<gsv::LeaderboardPlayer> fromJson(Value const& value);
+    static Result<gsv::LeaderboardPlayer> fromJson(Value const& value);
     static Value toJson(gsv::LeaderboardPlayer const& value);
 };
 
 template <>
 struct matjson::Serialize<gsv::srv::LocationData> final {
-    static geode::Result<gsv::srv::LocationData> fromJson(Value const& value);
+    static Result<gsv::srv::LocationData> fromJson(Value const& value);
     static Value toJson(gsv::srv::LocationData const& value);
 };
 
 template <>
 struct matjson::Serialize<gsv::srv::ProfileHeader> final {
-    static geode::Result<gsv::srv::ProfileHeader> fromJson(Value const& value);
+    static Result<gsv::srv::ProfileHeader> fromJson(Value const& value);
     static Value toJson(gsv::srv::ProfileHeader const& value);
 };

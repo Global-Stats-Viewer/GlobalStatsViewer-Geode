@@ -2,7 +2,7 @@
 
 #include <gsv.hpp>
 
-#include <Geode/Geode.hpp>
+#include "Profile.hpp"
 
 using namespace geode::prelude;
 using namespace gsv::prelude;

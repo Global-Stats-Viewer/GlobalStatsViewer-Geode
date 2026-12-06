@@ -2,8 +2,12 @@
 
 #include <gsv.hpp>
 
-#include <rhatt/prelude.h>
+#include <web/Leaderboard.hpp>
 
+#include <rhatt/ui/layout.hpp>
+#include <rhatt/util/strings.hpp>
+
+#include <cue/ListNode.hpp>
 #include <cue/RepeatingBackground.hpp>
 
 using namespace geode::prelude;

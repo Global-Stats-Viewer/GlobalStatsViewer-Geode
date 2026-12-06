@@ -1,13 +1,25 @@
 #include "StatsOverviewPage.hpp"
 
+#include "../util.hpp"
+
 #include <gsv.hpp>
 
-#include <rhatt/prelude.h>
+#include <web/Countries.hpp>
+#include <web/Leaderboard.hpp>
+#include <web/Profile.hpp>
 
+#include <rhatt/ui/utils.hpp>
+#include <rhatt/ui/layout.hpp>
+#include <rhatt/ui/LinkButton.hpp>
+
+#include <cue/Util.hpp>
 #include <cue/RepeatingBackground.hpp>
 
+#include <Geode/ui/Style.hpp>
+#include <Geode/ui/Toggler.hpp>
+
 using namespace geode::prelude;
-using namespace gsv::ui;
+using namespace gsv::prelude;
 
 bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* header) {
     if (!Popup::init({ 455.0f, 270.0f })) return false;

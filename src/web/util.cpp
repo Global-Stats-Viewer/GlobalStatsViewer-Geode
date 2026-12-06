@@ -2,7 +2,8 @@
 
 #include <gsv.hpp>
 
-#include <Geode/Geode.hpp>
+#include <Geode/utils/web.hpp>
+#include <Geode/loader/Mod.hpp>
 
 using namespace geode::prelude;
 using namespace gsv::prelude;

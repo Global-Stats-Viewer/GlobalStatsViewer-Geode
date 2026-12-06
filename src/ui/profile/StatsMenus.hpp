@@ -1,20 +1,22 @@
 #pragma once
 
-#include <web/server.hpp>
+using namespace geode::prelude;
 
-#include <Geode/Geode.hpp>
+namespace gsv::srv {
+    struct ProfileHeader;
+};
 
 namespace gsv::ui {
-    class StatsMenuBase : public cocos2d::CCNode {
+    class StatsMenuBase : public CCNode {
     protected:
-        bool init(cocos2d::CCSize const& size);
+        bool init(CCSize const& size);
     };
 
     class StatsMenuOverall : public StatsMenuBase {
     protected:
-        bool init(srv::ProfileHeader const* profile, cocos2d::CCSize const& size);
+        bool init(srv::ProfileHeader const* profile, CCSize const& size);
 
     public:
-        static StatsMenuOverall* create(srv::ProfileHeader const* profile, cocos2d::CCSize const& size);
+        static StatsMenuOverall* create(srv::ProfileHeader const* profile, CCSize const& size);
     };
 };

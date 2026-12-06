@@ -1,53 +1,57 @@
 #pragma once
 
 #include "util.hpp"
-
-#include "Countries.hpp"
 #include "Leaderboard.hpp"
-#include "Profile.hpp"
 
-#include <Geode/utils/web.hpp>
+using namespace geode::prelude;
+
+namespace gsv {
+    struct Country;
+    struct Subdivision;
+};
 
 namespace gsv::srv {
     ValidationError makeError(std::string message, std::string type, std::string input);
 
-    APIResult<matjson::Value> getRes(geode::utils::web::WebResponse const& response);
+    APIResult<matjson::Value> getRes(web::WebResponse const& response);
 
     template <class T>
-    APIResult<T> parse(geode::utils::web::WebResponse const& response) {
+    APIResult<T> parse(web::WebResponse const& response) {
         auto jsonRes = getRes(response);
-        if (jsonRes.isErr()) return geode::Err(std::move(jsonRes).unwrapErr());
+        if (jsonRes.isErr()) return Err(std::move(jsonRes).unwrapErr());
         auto const json = std::move(jsonRes).unwrap();
 
         auto out = json.template as<T>();
-        if (out.isOk()) return geode::Ok(std::move(out).unwrap());
+        if (out.isOk()) return Ok(std::move(out).unwrap());
 
-        return geode::Err(makeError(std::move(out).unwrapErr(), "idk", "idk either"));
+        return Err(makeError(std::move(out).unwrapErr(), "idk", "idk either"));
     }
 
     template <class U>
-    APIResult<std::vector<U>> parseArray(geode::utils::web::WebResponse const& response) {
+    APIResult<std::vector<U>> parseArray(web::WebResponse const& response) {
         auto jsonRes = getRes(response);
-        if (jsonRes.isErr()) return geode::Err(std::move(jsonRes).unwrapErr());
+        if (jsonRes.isErr()) return Err(std::move(jsonRes).unwrapErr());
         auto const json = std::move(jsonRes).unwrap();
 
         std::vector<U> out;
         out.reserve(json.size());
 
         auto arrRes = json.asArray();
-        if (arrRes.isErr()) return geode::Err(makeError(std::move(arrRes).unwrapErr(), "idk", "idk either"));
+        if (arrRes.isErr()) return Err(makeError(std::move(arrRes).unwrapErr(), "idk", "idk either"));
         auto const arr = std::move(arrRes).unwrap();
 
         for (auto const& i : arr) {
             auto itemRes = i.template as<U>();
-            if (itemRes.isErr()) return geode::Err(makeError(std::move(itemRes).unwrapErr(), "idk", "idk either"));
+            if (itemRes.isErr()) return Err(makeError(std::move(itemRes).unwrapErr(), "idk", "idk either"));
             auto item = std::move(itemRes).unwrap();
 
             out.push_back(std::move(item));
         };
 
-        return geode::Ok(std::move(out));
+        return Ok(std::move(out));
     }
+
+    struct ProfileHeader;
 
     namespace req {
         arc::Future<APIResult<Leaderboard>> getLeaderboards(

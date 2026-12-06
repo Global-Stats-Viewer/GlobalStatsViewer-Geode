@@ -1,11 +1,9 @@
 #pragma once
 
-#include <matjson.hpp>
-
-#include <Geode/utils/web.hpp>
+using namespace geode::prelude;
 
 namespace gsv::srv {
-    geode::utils::web::WebRequest baseRequest();
+    web::WebRequest baseRequest();
 
     struct ErrorDetail {
         // TODO: "loc"
@@ -20,17 +18,17 @@ namespace gsv::srv {
     };
 
     template <class T>
-    using APIResult = geode::Result<T, ValidationError>;
+    using APIResult = Result<T, ValidationError>;
 };
 
 template <>
 struct matjson::Serialize<gsv::srv::ErrorDetail> final {
-    static geode::Result<gsv::srv::ErrorDetail> fromJson(Value const& value);
+    static Result<gsv::srv::ErrorDetail> fromJson(Value const& value);
     static Value toJson(gsv::srv::ErrorDetail const& value);
 };
 
 template <>
 struct matjson::Serialize<gsv::srv::ValidationError> final {
-    static geode::Result<gsv::srv::ValidationError> fromJson(Value const& value);
+    static Result<gsv::srv::ValidationError> fromJson(Value const& value);
     static Value toJson(gsv::srv::ValidationError const& value);
 };

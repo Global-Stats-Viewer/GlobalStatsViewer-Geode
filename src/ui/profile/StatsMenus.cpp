@@ -2,8 +2,6 @@
 
 #include <gsv.hpp>
 
-#include <rhatt/prelude.h>
-
 using namespace geode::prelude;
 using namespace gsv::prelude;
 

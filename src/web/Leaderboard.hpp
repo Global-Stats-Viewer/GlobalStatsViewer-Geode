@@ -1,8 +1,6 @@
 #pragma once
 
-#include "Profile.hpp"
-
-#include <matjson.hpp>
+using namespace geode::prelude;
 
 namespace gsv {
     enum class LeaderboardSection : uint8_t {
@@ -11,6 +9,8 @@ namespace gsv {
         Overall,
         Creators,
     };
+
+    struct LeaderboardPlayer;
 
     namespace srv {
         struct Leaderboard {
@@ -25,6 +25,6 @@ namespace gsv {
 
 template <>
 struct matjson::Serialize<gsv::srv::Leaderboard> final {
-    static geode::Result<gsv::srv::Leaderboard> fromJson(Value const& value);
+    static Result<gsv::srv::Leaderboard> fromJson(Value const& value);
     static Value toJson(gsv::srv::Leaderboard const& value);
 };
