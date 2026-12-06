@@ -73,7 +73,16 @@ arc::Future<srv::APIResult<std::vector<Subdivision>>> srv::req::getSubdivisions(
     co_return parseArray<Subdivision>(co_await req.get("/subdivisions"_url));
 }
 
-arc::Future<srv::APIResult<srv::ProfileHeader>> srv::req::getProfileHeader(uint64_t id) {
+arc::Future<srv::APIResult<srv::ProfileHeader>> srv::req::getProfileHeader(int accountId) {
     auto req = baseRequest();
-    co_return parse<ProfileHeader>(co_await req.get(fmt::format("/profile/{}/header"_url, id)));
+    req.param("id_type", "gd");
+
+    co_return parse<ProfileHeader>(co_await req.get(fmt::format("/profile/{}/header"_url, accountId)));
+}
+
+arc::Future<srv::APIResult<srv::ProfileOverview>> srv::req::getProfileOverview(int accountId) {
+    auto req = baseRequest();
+    req.param("id_type", "gd");
+
+    co_return parse<ProfileOverview>(co_await req.get(fmt::format("/profile/{}/overview"_url, accountId)));
 }

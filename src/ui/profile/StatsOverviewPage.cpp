@@ -7,10 +7,12 @@
 #include <web/Countries.hpp>
 #include <web/Leaderboard.hpp>
 #include <web/Profile.hpp>
+#include <web/Enums.hpp>
 
 #include <rhatt/ui/utils.hpp>
 #include <rhatt/ui/layout.hpp>
 #include <rhatt/ui/LinkButton.hpp>
+#include <rhatt/ui/nodes/WebSprite.hpp>
 
 #include <cue/Util.hpp>
 #include <cue/RepeatingBackground.hpp>
@@ -20,6 +22,9 @@
 
 using namespace geode::prelude;
 using namespace gsv::prelude;
+
+static constexpr auto PADDING_X = 17.5f;
+static constexpr ccColor3B NINESLICE_BROWN{ 104, 58, 35 };
 
 bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* header) {
     if (!Popup::init({ 455.0f, 270.0f })) return false;
@@ -35,7 +40,6 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
                              ->setCrossAxisScaling(AxisScaling::None)
                              ->setMaxRelativeScale(0.25f);
 
-    static constexpr auto PADDING_X = 17.5f;
     auto paddedWidth = m_mainLayer->getContentWidth() - PADDING_X;
 
     auto tabMenu = CCNode::create();
@@ -102,8 +106,11 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     cue::attachBackground(
         playerNode,
         {
+            .opacity = 128,
             .sidePadding = 0.0f,
             .verticalPadding = 0.0f,
+            .cornerRoundness = 0.75f,
+            .texture = "black-square.png"_gode,
         }
     );
 
@@ -111,15 +118,15 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     auto playerIcon = createPlayerIconFromScore(score);
 
-    cue::rescaleToMatch(playerIcon, playerNode->getContentHeight() - 7.5f);
+    cue::rescaleToMatch(playerIcon, playerNode->getContentHeight() - 10.0f);
 
-    playerNode->addChildAtPosition(playerIcon, Anchor::Left, { (playerIcon->getScaledContentWidth() * 0.5f) + 3.75f, 0.0f });
+    playerNode->addChildAtPosition(playerIcon, Anchor::Left, { (playerIcon->getScaledContentWidth() * 0.5f) + 5.0f, 0.0f });
 
     auto playerName = Label::create(score->m_userName, "bigFont.fnt");
     playerName->setAnchorPoint({ 0.0f, 0.5f });
-    playerName->setLimitLabelWidth(playerNode->getContentWidth() - 65.0f, 0.625f);
+    playerName->setLimitLabelWidth(playerNode->getContentWidth() - 65.0f, 0.6f);
 
-    playerNode->addChildAtPosition(playerName, Anchor::Left, { playerIcon->getScaledContentWidth() + 8.75f, 0.0f });
+    playerNode->addChildAtPosition(playerName, Anchor::Left, { playerIcon->getScaledContentWidth() + 10.0f, 0.0f });
 
     auto countryMenuLayout = cw::layout::createRow(2.5f);
 
@@ -133,16 +140,13 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     static constexpr auto COUNTRY_FALLBACK = "https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/xx.png";
 
-    auto const createCountryBadge = [countryMenu, size](std::optional<Country> const& country) -> LazySprite* {
+    auto const createCountryBadge = [countryMenu, size](std::optional<Country> const& country) -> cw::WebSprite* {
         if (country.has_value()) {
-            auto badge = LazySprite::create({ size, size });
+            auto badge = cw::WebSprite::create({ size, size });
 
-            badge->setLoadCallback([badge, size](Result<> res) {
-                if (res.isErr()) badge->loadFromUrl(COUNTRY_FALLBACK);
-                if (res.isOk()) cue::rescaleToMatch(badge, size);
+            badge->load(fmt::format("https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/{}.png", string::toLower(country->isoAlpha2)), [badge, size](Result<ByteSpan> res) {
+                if (res.isErr()) badge->load(COUNTRY_FALLBACK, [badge](auto) { badge->cancelLoad(); });
             });
-
-            badge->loadFromUrl(fmt::format("https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/{}.png", string::toLower(country->isoAlpha2)));
 
             countryMenu->addChild(badge);
             return badge;
@@ -155,47 +159,24 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     createCountryBadge(header->locationData.country2);
 
     if (header->locationData.subdivision.has_value()) {
-        auto badge = LazySprite::create({ size, size });
+        auto badge = cw::WebSprite::create({ size, size });
 
-        badge->setLoadCallback([badge, size](Result<> res) {
-            if (res.isErr()) badge->loadFromUrl(COUNTRY_FALLBACK);
-            if (res.isOk()) cue::rescaleToMatch(badge, size);
+        badge->load(fmt::format("https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/{}.png", string::toLower(header->locationData.subdivision->isoCode)), [badge, size](Result<ByteSpan> res) {
+            if (res.isErr()) badge->load(COUNTRY_FALLBACK, [badge](auto) { badge->cancelLoad(); });
         });
-
-        badge->loadFromUrl(fmt::format("https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/{}.png", string::toLower(header->locationData.subdivision->isoCode)));
 
         countryMenu->addChild(badge);
     };
 
     countryMenu->updateLayout();
 
-    auto statsTabMenuBg = CCNode::create();
-    statsTabMenuBg->setID("stats-tabs-container");
-    statsTabMenuBg->setContentSize({ paddedWidth - 125.0f, 40.0f });
-
-    cue::attachBackground(
-        statsTabMenuBg,
-        {
-            .sidePadding = 0.0f,
-            .verticalPadding = 0.0f,
-            // .texture = "GJ_square06.png",
-        }
+    auto statsTabMenu = createMenu(
+        { paddedWidth - 125.0f, 40.0f },
+        {},
+        Anchor::BottomLeft,
+        { PADDING_X / 2.0f, 10.0f }
     );
-
-    m_mainLayer->addChildAtPosition(statsTabMenuBg, Anchor::BottomLeft, { PADDING_X / 2.0f, 10.0f });
-
-    auto statsTabMenuLayout = cw::layout::createRow()
-                                  ->setMainAxisAlignment(MainAxisAlignment::Even)
-                                  ->setMainAxisScaling(AxisScaling::Scale)
-                                  ->setCrossAxisScaling(AxisScaling::Scale)
-                                  ->setMinRelativeScale(0.475f);
-
-    auto statsTabMenu = CCNode::create();
-    statsTabMenu->setAnchorPoint({ 0.5f, 0.5f });
-    statsTabMenu->setContentSize(statsTabMenuBg->getContentSize() - 7.5f);
-    statsTabMenu->setLayout(statsTabMenuLayout);
-
-    statsTabMenuBg->addChildAtPosition(statsTabMenu, Anchor::Center);
+    statsTabMenu->getParent()->setID("stats-tabs-container");
 
     struct StatsMenuTabData {
         std::string id;
@@ -208,6 +189,11 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
             "overview-btn",
             "GSV_overview.png"_spr,
             ProfileTabs::Overview,
+        },
+        StatsMenuTabData{
+            "advanced-overview-btn",
+            "dtrack_pillar_001.png",
+            ProfileTabs::Advanced,
         },
         StatsMenuTabData{
             "completions-btn",
@@ -233,17 +219,6 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
         return spr;
     };
 
-    auto const createAdvanced = [&createSpr, &statsTabMenu]() {
-        auto advanced = Toggler::create(
-            createSpr("dtrack_pillar_001.png", false),
-            createSpr("dtrack_pillar_001.png", true)
-        );
-        advanced->setID("advanced-overview-btn");
-        advanced->setScaleMultiplier(1.25f);
-
-        statsTabMenu->addChild(advanced);
-    };
-
     for (auto& tab : statsTabs) {
         auto btn = Toggler::create(
             createSpr(tab.icon, false),
@@ -253,40 +228,17 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
         btn->setScaleMultiplier(1.25f);
 
         statsTabMenu->addChild(btn);
-
-        if (tab.tab == ProfileTabs::Overview) createAdvanced();
     };
 
     statsTabMenu->updateLayout();
 
-    auto linksMenuBg = CCNode::create();
-    linksMenuBg->setID("links-container");
-    linksMenuBg->setAnchorPoint({ 1.0f, 0.0f });
-    linksMenuBg->setContentSize({ 115.0f, 40.0f });
-
-    cue::attachBackground(
-        linksMenuBg,
-        {
-            .sidePadding = 0.0f,
-            .verticalPadding = 0.0f,
-            // .texture = "GJ_square06.png",
-        }
+    auto linksMenu = createMenu(
+        { 115.0f, 45.0f },
+        { 1.0f, 0.0f },
+        Anchor::BottomRight,
+        { -(PADDING_X / 2.0f), 10.0f }
     );
-
-    m_mainLayer->addChildAtPosition(linksMenuBg, Anchor::BottomRight, { -(PADDING_X / 2.0f), 10.0f });
-
-    auto linksMenuLayout = cw::layout::createRow()
-                               ->setMainAxisAlignment(MainAxisAlignment::Even)
-                               ->setMainAxisScaling(AxisScaling::Scale)
-                               ->setCrossAxisScaling(AxisScaling::Scale)
-                               ->setMinRelativeScale(0.475f);
-
-    auto linksMenu = CCNode::create();
-    linksMenu->setAnchorPoint({ 0.5f, 0.5f });
-    linksMenu->setContentSize(linksMenuBg->getContentSize() - 7.5f);
-    linksMenu->setLayout(linksMenuLayout);
-
-    linksMenuBg->addChildAtPosition(linksMenu, Anchor::Center);
+    linksMenu->getParent()->setID("links-container");
 
     auto linkBtns = std::array{
         cw::LinkButton{
@@ -327,6 +279,73 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     linksMenu->updateLayout();
 
+    auto overviewRow = createMenu(
+        { paddedWidth, 20.0f },
+        { 0.5f, 1.0f },
+        Anchor::Top,
+        { 0.0f, -75.0f }
+    );
+    overviewRow->getParent()->setID("stats-overview-container");
+    overviewRow->getLayout<SimpleAxisLayout>()->setGap(2.5f);
+
+    m_overviewTask.spawn(
+        srv::req::getProfileOverview(score->m_accountID),
+        [this, overviewRow](srv::APIResult<srv::ProfileOverview> res) {
+            if (res.isErr()) return log::error("{}", res.unwrapErr().detail[0].message);
+
+            auto const data = std::move(res).unwrap();
+            auto const& ov = data.overview;
+
+            struct OverviewCellData {
+                uint64_t amount;
+                FilterType type;
+            };
+
+            auto const ovCells = std::array{
+                OverviewCellData{
+                    ov.stars,
+                    FilterType::Stars,
+                },
+                OverviewCellData{
+                    ov.moons,
+                    FilterType::Moons,
+                },
+                OverviewCellData{
+                    ov.secretCoins,
+                    FilterType::SCoins,
+                },
+                OverviewCellData{
+                    ov.userCoins,
+                    FilterType::UCoins,
+                },
+                OverviewCellData{
+                    ov.diamonds,
+                    FilterType::Diamonds,
+                },
+                OverviewCellData{
+                    ov.totalDemons,
+                    FilterType::TotalDemons,
+                },
+                OverviewCellData{
+                    ov.dailies,
+                    FilterType::Dailies,
+                },
+                OverviewCellData{
+                    ov.weeklyDemons,
+                    FilterType::Weeklies,
+                },
+                OverviewCellData{
+                    ov.gauntletClassics + ov.gauntletDemons,
+                    FilterType::Gauntlets,
+                },
+            };
+
+            for (auto const& data : ovCells) overviewRow->addChild(StatsNode::create(data.amount, data.type, { 45.0f, overviewRow->getContentHeight() }));
+
+            overviewRow->updateLayout();
+        }
+    );
+
     // struct StatsMenuData {
     //     ProfileTabs tab;
     //     StatsMenuBase* menu;
@@ -337,6 +356,41 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     // };
 
     return true;
+}
+
+CCNode* StatsOverviewPage::createMenu(CCSize const& size, CCPoint const& anchorPoint, Anchor anchorPos, CCPoint const& anchorOffset) {
+    auto container = CCNode::create();
+    container->setAnchorPoint(anchorPoint);
+    container->setContentSize(size);
+
+    auto bg = cue::attachBackground(
+        container,
+        {
+            .opacity = 128,
+            .sidePadding = 0.0f,
+            .verticalPadding = 0.0f,
+            .texture = "GJ_square06.png",
+        }
+    );
+    bg->setColor(NINESLICE_BROWN);
+
+    m_mainLayer->addChildAtPosition(container, anchorPos, anchorOffset);
+
+    auto menuLayout = cw::layout::createRow()
+                          ->setMainAxisAlignment(MainAxisAlignment::Even)
+                          ->setMainAxisScaling(AxisScaling::Scale)
+                          ->setCrossAxisScaling(AxisScaling::Scale)
+                          ->setMinRelativeScale(0.475f);
+
+    auto menu = CCNode::create();
+    menu->setID("main-menu");
+    menu->setAnchorPoint({ 0.5f, 0.5f });
+    menu->setContentSize(container->getContentSize() - 5.0f);
+    menu->setLayout(menuLayout);
+
+    container->addChildAtPosition(menu, Anchor::Center);
+
+    return menu;
 }
 
 void StatsOverviewPage::loadTab(LeaderboardSection type) {
@@ -365,6 +419,66 @@ void StatsOverviewPage::onEnter() {
 StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, srv::ProfileHeader const* header) {
     auto ret = new StatsOverviewPage();
     if (ret->init(score, header)) {
+        ret->autorelease();
+        return ret;
+    };
+
+    delete ret;
+    return nullptr;
+}
+
+std::optional<ZStringView> StatsNode::getSprite(FilterType type) {
+    switch (type) {
+        default: return std::nullopt;
+
+        case FilterType::Stars: return "particle_47_001.png";
+        case FilterType::Moons: return "particle_208_001.png";
+        case FilterType::SCoins: return "particle_311_001.png";
+        case FilterType::UCoins: return "particle_312_001.png";
+        case FilterType::Diamonds: return "particle_51_001.png";
+        case FilterType::TotalDemons: return "particle_60_001.png";
+        case FilterType::Dailies: return "particle_226_001.png";
+        case FilterType::Weeklies: return "gj_weeklyCrown_001.png";
+        case FilterType::Gauntlets: return "island_demon_001.png";
+    };
+}
+
+bool StatsNode::init(uint64_t amount, FilterType type, CCSize const& size) {
+    if (!CCNode::init()) return false;
+
+    setContentSize(size);
+    setAnchorPoint({ 0.5f, 0.5f });
+
+    cue::attachBackground(
+        this,
+        {
+            .opacity = 128,
+            .sidePadding = 0.0f,
+            .verticalPadding = 0.0f,
+            .cornerRoundness = -0.25f,
+            .texture = "black-square.png"_gode,
+        }
+    );
+
+    auto icon = CCSprite::createWithSpriteFrameName(getSprite(type)->c_str());
+    icon->setAnchorPoint({ 1.0f, 0.5f });
+
+    cue::rescaleToMatch(icon, getContentHeight() - 2.5f);
+
+    addChildAtPosition(icon, Anchor::Right, { -1.75f, 0.0f });
+
+    auto label = Label::create(cw::fmtNum(amount), "bigFont.fnt");
+    label->setAnchorPoint({ 0.0f, 0.5f });
+    label->setLimitLabelWidth(getContentWidth() - icon->getScaledContentWidth() - 5.0f, 0.275f);
+
+    addChildAtPosition(label, Anchor::Left, { 1.75f, 0.0f });
+
+    return true;
+}
+
+StatsNode* StatsNode::create(uint64_t amount, FilterType type, CCSize const& size) {
+    auto ret = new StatsNode();
+    if (ret->init(amount, type, size)) {
         ret->autorelease();
         return ret;
     };

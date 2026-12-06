@@ -2,6 +2,8 @@
 
 #include <gsv.hpp>
 
+#include <rhatt/ui/nodes/WebSprite.hpp>
+
 using namespace geode::prelude;
 using namespace gsv::prelude;
 

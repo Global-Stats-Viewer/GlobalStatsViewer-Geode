@@ -23,10 +23,28 @@ class $modify(ProfilePage) {
 
         auto f = m_fields.self();
 
+        auto const spawnTask = [f, score]() {
+            if (!f->m_task.isPending()) f->m_task.spawn(
+                srv::req::getProfileHeader(score->m_accountID),
+                [f, score](srv::APIResult<srv::ProfileHeader> res) {
+                    if (res.isOk()) {
+                        log::info("{}", res.unwrap().info.id);
+                        if (f->m_callback) return f->m_callback(std::move(res));
+
+                        f->m_profile = std::move(res).unwrap();
+                    } else {
+                        log::error("{}", res.unwrapErr().detail[0].message);
+                        if (f->m_callback) f->m_callback(std::move(res));
+                    };
+                }
+            );
+        };
+
         auto arrowBtn = Button::createWithSpriteFrameName(
             "GSV_arrow.png"_spr,
-            [f, score](auto) {
+            [f, score, spawnTask](auto) {
                 if (f->m_profile.has_value()) return StatsOverviewPage::create(score, &f->m_profile.value())->show();
+                spawnTask();
 
                 auto progress = Ref(ProcessPopup::create("Loading profile..."));
                 progress->show();
@@ -49,20 +67,8 @@ class $modify(ProfilePage) {
         );
         arrowBtn->setScale(0.925f);
 
+        spawnTask();
+
         addChildAtPosition(arrowBtn, Anchor::Right, { -(arrowBtn->getScaledContentWidth() * 0.675f), 0.0f }, false);
-
-        m_fields->m_task.spawn(
-            srv::req::getProfileHeader(2),
-            [f, score](srv::APIResult<srv::ProfileHeader> res) {
-                if (res.isOk()) {
-                    log::info("{}", res.unwrap().info.id);
-                    if (f->m_callback) return f->m_callback(std::move(res));
-
-                    f->m_profile = std::move(res).unwrap();
-                } else {
-                    log::error("{}", res.unwrapErr().detail[0].message);
-                };
-            }
-        );
     }
 };

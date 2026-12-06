@@ -52,6 +52,7 @@ namespace gsv::srv {
     }
 
     struct ProfileHeader;
+    struct ProfileOverview;
 
     namespace req {
         arc::Future<APIResult<Leaderboard>> getLeaderboards(
@@ -67,6 +68,7 @@ namespace gsv::srv {
         arc::Future<APIResult<std::vector<Country>>> getCountries();
         arc::Future<APIResult<std::vector<Subdivision>>> getSubdivisions();
 
-        arc::Future<APIResult<ProfileHeader>> getProfileHeader(uint64_t id);
+        arc::Future<APIResult<ProfileHeader>> getProfileHeader(int accountId);
+        arc::Future<APIResult<ProfileOverview>> getProfileOverview(int accountId);
     };
 };

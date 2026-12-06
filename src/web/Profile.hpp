@@ -55,11 +55,46 @@ namespace gsv {
         uint8_t rankLevel;
     };
 
+    struct OverviewData {
+        uint64_t stars;
+        uint64_t moons;
+        uint64_t diamonds;
+        uint64_t secretCoins;
+        uint64_t userCoins;
+        uint64_t dailies;
+        uint64_t weeklyDemons;
+        uint64_t gauntletDemons;
+        uint64_t gauntletClassics;
+        uint64_t pointsClassic;
+        uint64_t pointsPlat;
+        uint64_t creatorPoints;
+        std::optional<int> hardestClassic = std::nullopt;
+        std::optional<int> hardestPlat = std::nullopt;
+        uint8_t hardestClassicDiff;
+        uint8_t hardestPlatDiff;
+        uint64_t totalDemons;
+    };
+
+    struct LevelData {
+        int levelID;
+        std::string levelName;
+        uint8_t diff;
+        uint64_t points;
+        uint8_t rating;
+    };
+
+    struct RankData {
+        uint64_t classic;
+        uint64_t plat;
+        uint64_t creator;
+    };
+
     struct LeaderboardPlayer {
         uint64_t id;
         uint64_t rank;
         double metric;
         std::string username;
+        int gdAccountID;
         std::vector<Badge> badges;
         int levelThumbnail;
         std::optional<std::string> hardestName = std::nullopt;
@@ -84,6 +119,12 @@ namespace gsv {
             ProfilePlayer info;
             PlayerIconSet icons;
             LocationData locationData;
+        };
+
+        struct ProfileOverview {
+            OverviewData overview;
+            std::map<std::string, LevelData> levelData;
+            RankData ranks;
         };
     };
 };
@@ -116,4 +157,28 @@ template <>
 struct matjson::Serialize<gsv::srv::ProfileHeader> final {
     static Result<gsv::srv::ProfileHeader> fromJson(Value const& value);
     static Value toJson(gsv::srv::ProfileHeader const& value);
+};
+
+template <>
+struct matjson::Serialize<gsv::OverviewData> final {
+    static Result<gsv::OverviewData> fromJson(Value const& value);
+    static Value toJson(gsv::OverviewData const& value);
+};
+
+template <>
+struct matjson::Serialize<gsv::LevelData> final {
+    static Result<gsv::LevelData> fromJson(Value const& value);
+    static Value toJson(gsv::LevelData const& value);
+};
+
+template <>
+struct matjson::Serialize<gsv::RankData> final {
+    static Result<gsv::RankData> fromJson(Value const& value);
+    static Value toJson(gsv::RankData const& value);
+};
+
+template <>
+struct matjson::Serialize<gsv::srv::ProfileOverview> final {
+    static Result<gsv::srv::ProfileOverview> fromJson(Value const& value);
+    static Value toJson(gsv::srv::ProfileOverview const& value);
 };
