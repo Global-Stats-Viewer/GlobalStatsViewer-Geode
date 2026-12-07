@@ -1,4 +1,4 @@
-# Support Global Stats Viewer on Ko-Fi
-If you like what we have made and want to support the continuation of the project, please support our Ko-Fi page!
+# Support GSV on Ko-fi ![<3](frame:gsv.global-stats-viewer/kofiIcon.png?scale=0.675)
+If you enjoy what we've made and want to support the continuation of the project, please support us through our Ko-fi page!
 
-https://ko-fi.com/globalstatsviewer
+**https://ko-fi.com/globalstatsviewer**

@@ -78,6 +78,8 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
         },
     };
 
+    m_tabs.reserve(tabs.size());
+
     for (auto& t : tabs) {
         auto spr = GeodeTabSprite::create(t.sprite, std::move(t.text), 225.0f);
         m_tabs[t.section] = spr;
@@ -95,8 +97,6 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     };
 
     tabMenu->updateLayout();
-
-    loadTab(LeaderboardSection::Overall);
 
     auto playerNode = CCNode::create();
     playerNode->setID("player-info-container");
@@ -116,7 +116,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     m_mainLayer->addChildAtPosition(playerNode, Anchor::Top, { 0.0f, -37.5f });
 
-    auto playerIcon = createPlayerIconFromScore(score);
+    auto playerIcon = createPlayerIcon(score, header->icons);
 
     cue::rescaleToMatch(playerIcon, playerNode->getContentHeight() - 10.0f);
 
@@ -219,13 +219,20 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
         return spr;
     };
 
+    m_statTabs.reserve(statsTabs.size());
+
     for (auto& tab : statsTabs) {
         auto btn = Toggler::create(
             createSpr(tab.icon, false),
-            createSpr(tab.icon, true)
+            createSpr(tab.icon, true),
+            [this, type = tab.tab](auto, bool toggled) {
+                if (toggled) loadStatTab(type);
+            }
         );
         btn->setID(std::move(tab.id));
         btn->setScaleMultiplier(1.25f);
+
+        m_statTabs[tab.tab] = btn;
 
         statsTabMenu->addChild(btn);
     };
@@ -279,18 +286,18 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     linksMenu->updateLayout();
 
-    auto overviewRow = createMenu(
+    m_overviewRow = createMenu(
         { paddedWidth, 18.75f },
         { 0.5f, 1.0f },
         Anchor::Top,
         { 0.0f, -72.5f }
     );
-    overviewRow->getParent()->setID("stats-overview-container");
-    overviewRow->getLayout<SimpleAxisLayout>()->setGap(2.5f);
+    m_overviewRow->getParent()->setID("stats-overview-container");
+    m_overviewRow->getLayout<SimpleAxisLayout>()->setGap(2.5f);
 
     m_overviewTask.spawn(
         srv::req::getProfileOverview(score->m_accountID),
-        [this, overviewRow](srv::APIResult<srv::ProfileOverview> res) {
+        [this](srv::APIResult<srv::ProfileOverview> res) {
             if (res.isErr()) return log::error("{}", res.unwrapErr().detail[0].message);
 
             auto const data = std::move(res).unwrap();
@@ -340,9 +347,14 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
                 },
             };
 
-            for (auto const& data : ovCells) overviewRow->addChild(StatsNode::create(data.amount, data.type, { 45.0f, overviewRow->getContentHeight() }));
+            for (auto const& data : ovCells) {
+                auto cell = StatsNode::create(data.amount, data.type, { 45.0f, m_overviewRow->getContentHeight() });
 
-            overviewRow->updateLayout();
+                m_overviewRow->addChild(cell);
+                m_overviewCells.emplace_back(cell);
+            };
+
+            toggleOverviewCells(m_tab);
         }
     );
 
@@ -354,6 +366,9 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     // auto menus = std::array{
     //     StatsMenuData{},
     // };
+
+    loadTab(LeaderboardSection::Overall);
+    loadStatTab(ProfileTabs::Overview);
 
     return true;
 }
@@ -378,7 +393,7 @@ CCNode* StatsOverviewPage::createMenu(CCSize const& size, CCPoint const& anchorP
 
     auto menuLayout = cw::layout::createRow()
                           ->setMainAxisAlignment(MainAxisAlignment::Even)
-                          ->setMainAxisScaling(AxisScaling::Scale)
+                          ->setMainAxisScaling(AxisScaling::None)
                           ->setCrossAxisScaling(AxisScaling::None)
                           ->setMinRelativeScale(0.475f);
 
@@ -395,7 +410,24 @@ CCNode* StatsOverviewPage::createMenu(CCSize const& size, CCPoint const& anchorP
 
 void StatsOverviewPage::loadTab(LeaderboardSection type) {
     m_tab = type;
+
     for (auto const& [section, spr] : m_tabs) spr->select(type == section);
+
+    toggleOverviewCells(type);
+}
+
+void StatsOverviewPage::loadStatTab(ProfileTabs type) {
+    m_statTab = type;
+
+    for (auto& [section, toggler] : m_statTabs) {
+        if (type != section) toggler->setToggled(false);
+        if (type == section && !toggler->isToggled()) toggler->setToggled(true);
+    };
+}
+
+void StatsOverviewPage::toggleOverviewCells(LeaderboardSection type) {
+    for (auto& cell : m_overviewCells) cell->toggleForMode(type);
+    m_overviewRow->updateLayout();
 }
 
 void StatsOverviewPage::onEnter() {
@@ -427,7 +459,7 @@ StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, srv::ProfileHea
     return nullptr;
 }
 
-std::optional<ZStringView> StatsNode::getSprite(FilterType type) {
+std::optional<ZStringView> StatsNode::getSprite(FilterType type) noexcept {
     switch (type) {
         default: return std::nullopt;
 
@@ -444,6 +476,8 @@ std::optional<ZStringView> StatsNode::getSprite(FilterType type) {
 }
 
 bool StatsNode::init(uint64_t amount, FilterType type, CCSize const& size) {
+    m_type = type;
+
     if (!CCNode::init()) return false;
 
     setContentSize(size);
@@ -483,6 +517,24 @@ bool StatsNode::init(uint64_t amount, FilterType type, CCSize const& size) {
     node->updateLayout();
 
     return true;
+}
+
+void StatsNode::toggleForMode(LeaderboardSection type) {
+    static std::unordered_map<FilterType, LeaderboardSection> const types{
+        { FilterType::Stars, LeaderboardSection::Classic },
+        { FilterType::Moons, LeaderboardSection::Platformer },
+        { FilterType::SCoins, LeaderboardSection::Overall },
+        { FilterType::UCoins, LeaderboardSection::Overall },
+        { FilterType::Diamonds, LeaderboardSection::Overall },
+        { FilterType::TotalDemons, LeaderboardSection::Overall },
+        { FilterType::Dailies, LeaderboardSection::Classic },
+        { FilterType::Weeklies, LeaderboardSection::Classic },
+        { FilterType::Gauntlets, LeaderboardSection::Classic },
+    };
+
+    if (auto const it = types.find(m_type); it != types.end()) return setVisible((type == LeaderboardSection::Overall || it->second == LeaderboardSection::Overall) || it->second == type);
+
+    setVisible(false);
 }
 
 StatsNode* StatsNode::create(uint64_t amount, FilterType type, CCSize const& size) {
