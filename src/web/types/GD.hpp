@@ -83,7 +83,7 @@ namespace gsv::model {
         int64_t playerID = 0;
         std::optional<std::string> username;
         int32_t flags = 0;
-        std::optional<std::vector<std::string>> discordIDs;
+        std::optional<std::vector<std::vector<std::string>>> discords;
         int64_t pointercrateID = 0;
         std::optional<std::string> pointercrateName;
         int64_t globalRank = 0;

@@ -1,0 +1,350 @@
+{
+    "enums": {
+        "Difficulty": {"kind": "int", "values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "open": true},
+        "Rating": {"kind": "int", "values": [0, 1, 2, 3, 4, 5, 10], "open": true},
+        "Gamemode": {"kind": "int", "values": [0, 1], "open": true},
+        "GamemodeFilter": {"kind": "string", "values": ["overall", "classic", "platformer"], "open": true},
+        "GDStatsSource": {"kind": "string", "values": ["ul", "gd"], "open": true},
+        "HistorySource": {"kind": "string", "values": ["gd", "ul"], "open": true},
+        "HistoryReason": {"kind": "string", "values": ["banned", "no_gd_account", "no_gsv_account", "leaderboard_banned"], "open": true}
+    },
+    "types": {
+        "IconSet": {
+            "flags": "int", "gamemodeID": "int", "color1": "int", "color2": "int", "color3": "int",
+            "cubeID": "int", "shipID": "int", "ballID": "int", "ufoID": "int", "dartID": "int",
+            "robotID": "int", "spiderID": "int", "swingID": "int", "jetpackID": "int"
+        },
+        "DifficultyCountsBase": {
+            "auto": "uint", "easy": "uint", "normal": "uint", "hard": "uint", "harder": "uint", "insane": "uint",
+            "easy_demon": "uint", "medium_demon": "uint", "hard_demon": "uint", "insane_demon": "uint", "extreme_demon": "uint"
+        },
+        "DifficultyCounts": {
+            "$include": [{"type": "DifficultyCountsBase"}],
+            "na": "uint?"
+        },
+        "GDStatCounts": {
+            "stars": "uint", "moons": "uint", "diamonds": "uint", "creator_points": "uint", "scoins": "uint", "ucoins": "uint",
+            "daily_classic": "uint", "demons_weekly": "uint", "demons_gauntlet": "uint", "gauntlet_classic": "uint"
+        },
+
+        "Country": {
+            "id": "int", "display_name": "string", "name": "string", "m49_code": "string",
+            "iso_alpha2": "string?", "iso_alpha3": "string?", "parent": "string?", "island": "bool", "restricted": "bool"
+        },
+        "Subdivision": {
+            "id": "int", "display_name": "string", "name": "string", "iso_code": "string",
+            "parent_country_id": "int?", "parent_country_m49_code": "string?", "island": "bool", "restricted": "bool"
+        },
+        "Region": {
+            "id": "int", "display_name": "string", "name": "string", "m49_code": "string",
+            "ul_geographic": "string?", "island": "bool", "restricted": "bool"
+        },
+        "Subregion": {
+            "id": "int", "display_name": "string", "name": "string", "m49_code": "string",
+            "ul_geographic": "string?", "parent_region_m49_code": "string?", "island": "bool", "restricted": "bool"
+        },
+        "IntermediateRegion": {
+            "id": "int", "display_name": "string", "name": "string", "m49_code": "string",
+            "ul_geographic": "string?", "all_subregion_m49_codes": "string[]", "primary_subregion_m49_code": "int?",
+            "island": "bool", "restricted": "bool"
+        },
+
+        "WebsiteStats": {"registered_accounts": "uint", "tracked_players": "uint", "completions": "uint"},
+        "Supporter": {
+            "id": "int", "username": "string", "profile_picture": "string?", "discord_avatar_deco": "string?",
+            "avatar_deco_id": "int?", "registered": "bool", "supporter_level": "int"
+        },
+        "Supporters": {"supporters": "Supporter[]", "boosters": "Supporter[]"},
+        "StaffMember": {
+            "id": "int", "username": "string", "profile_picture": "string?", "discord_avatar_deco": "string?",
+            "registered": "bool", "permission_level": "uint"
+        },
+        "DailyLevel": {"daily_id": "int?"},
+        "BadgeInfo": {"id": "int", "name": "string", "description": "string?"},
+        "Thresholds": {"classic": "int", "platformer": "int"},
+        "DiscordRole": {
+            "key": "string", "name": "string", "discord_role_id": "string", "color": "string", "color2": "string",
+            "priority": "int", "requirements": "map<int>", "group": "int?"
+        },
+        "DiscordRoles": {"roles": "DiscordRole[]"},
+        "FeaturedAchievement": {"id": "int", "description": "string", "link": "string?", "image": "string[]?", "time": "string"},
+        "FeaturedAchievements": {"achievements": "FeaturedAchievement[]"},
+
+        "GDStats": {
+            "timestampRefreshed": "int", "flags": "int", "stars": "int", "diamonds": "int", "scoins": "int", "ucoins": "int",
+            "demons": "int", "cp": "int", "moons": "int",
+            "demonsEasyClassic": "int", "demonsMediumClassic": "int", "demonsHardClassic": "int", "demonsInsaneClassic": "int", "demonsExtremeClassic": "int",
+            "demonsEasyPlatformer": "int", "demonsMediumPlatformer": "int", "demonsHardPlatformer": "int", "demonsInsanePlatformer": "int", "demonsExtremePlatformer": "int",
+            "demonsWeekly": "int", "demonsGauntlet": "int",
+            "autosClassic": "int", "easiesClassic": "int", "normalsClassic": "int", "hardsClassic": "int", "hardersClassic": "int", "insanesClassic": "int",
+            "dailiesClassic": "int", "gauntletsClassic": "int",
+            "autosPlatformer": "int", "easiesPlatformer": "int", "normalsPlatformer": "int", "hardsPlatformer": "int", "hardersPlatformer": "int", "insanesPlatformer": "int",
+            "dailiesPlatformer": "int"
+        },
+        "GDUser": {
+            "ul_id": "numstr", "account_id": "numstr", "player_id": "numstr", "username": "string?", "flags": "int",
+            "discords": "string[][]?", "pointercrate_id": "numstr", "pointercrate_name": "string?", "rank_global": "int",
+            "icon_set": "IconSet?", "region_id": "numstr", "country_id": "numstr", "subdivision_id": "numstr",
+            "p_color": "string?", "stats": "GDStats", "gsv_refreshed_timestamp": "numstr",
+            "stats_source": "GDStatsSource", "gd_tracked": "bool", "gd_fetched_at": "string?"
+        },
+        "GDWelcome": {"message": "string"},
+
+        "LeaderboardEntry": {
+            "id": "int", "rank": "uint", "metric": "double?", "username": "string",
+            "gd_acc_id": "numstr?", "pointercrate_acc_id": "numstr?", "aredl_uuid": "string?", "pemonlist_uuid": "string?",
+            "badges": "int[]", "level_thumbnail": "int?", "hardest_level_name": "string?", "hardest_difficulty": "Difficulty?",
+            "total_completions": "uint", "location_code": "string?", "location_code_2": "string?", "subdivision_code": "string?",
+            "registered": "bool", "filter_rank": "uint", "profile_picture": "string?", "avatar_deco_id": "int?",
+            "discord_avatar_deco": "string?", "icon_set": "IconSet?"
+        },
+        "LeaderboardPage": {
+            "leaderboard": "LeaderboardEntry[]", "total_rows": "uint", "total_pages": "uint", "is_filtered": "bool",
+            "last_refreshed": "numstr?"
+        },
+
+        "ProfileInfo": {
+            "id": "int", "discord_id": "string?", "username": "string", "registered": "bool", "registered_on": "string?",
+            "ban_level": "int", "gd_acc_id": "numstr?", "pointercrate_acc_id": "numstr?", "aredl_uuid": "string?",
+            "pemonlist_uuid": "string?", "permission_level": "uint", "profile_picture": "string?", "youtube": "string?",
+            "twitch": "string?", "instagram": "string?", "x": "string?", "tiktok": "string?", "discord_server": "string?",
+            "accent_color": "string?", "location_id": "int?", "location_id_2": "int?", "subdivision_id": "int?",
+            "discord_avatar_deco": "string?", "avatar_deco_id": "int?", "favorite_classic": "int?", "favorite_platformer": "int?",
+            "badges": "int[]", "hardest_classic": "int?", "hardest_platformer": "int?", "rank_level": "int", "bio": "string?",
+            "achievements": "int[]", "supporter_level": "int", "watchdog_whitelisted": "bool", "device": "string?",
+            "icon_set": "int[]?"
+        },
+        "ProfileLocation": {"country": "Country?", "country_2": "Country?", "subdivision": "Subdivision?"},
+        "ProfileHeader": {"player_info": "ProfileInfo", "gd_icons": "IconSet?", "location_data": "ProfileLocation"},
+        "ProfileStats": {
+            "$include": [
+                {"type": "DifficultyCountsBase", "suffix": "_classic"},
+                {"type": "DifficultyCountsBase", "suffix": "_platformer"},
+                {"type": "GDStatCounts"}
+            ],
+            "points": "double", "points_platformer": "double", "hardest_classic": "int?", "hardest_platformer": "int?",
+            "hardest_classic_difficulty": "Difficulty?", "hardest_platformer_difficulty": "Difficulty?", "demons_total": "uint?"
+        },
+        "ProfileLevel": {"level_id": "int", "level_name": "string?", "difficulty": "Difficulty?", "points": "double", "rating": "Rating?"},
+        "ProfileRanks": {
+            "rank_classic": "uint?", "rank_platformer": "uint?", "rank_creator": "uint?",
+            "rank_classic_registered": "uint?", "rank_platformer_registered": "uint?", "rank_creator_registered": "uint?"
+        },
+        "ProfileOverview": {"overview_data": "ProfileStats", "level_data": "intmap<ProfileLevel>", "ranks": "ProfileRanks"},
+        "CompletionsSummaryInner": {"player": "DifficultyCounts", "total": "DifficultyCounts"},
+        "ProfileCompletionsSummary": {"completions": "CompletionsSummaryInner", "gamemode": "GamemodeFilter"},
+        "ProfileCompletion": {
+            "id": "int", "level_id": "int", "gamemode": "Gamemode?", "difficulty": "Difficulty?", "points": "double",
+            "level_name": "string?", "aredl_placement": "int?", "pemonlist_placement": "int?", "gddl_tier": "double?",
+            "rating": "Rating?", "attempts": "int?", "worst_fail": "int?", "enjoyment_rating": "int?", "video": "string?",
+            "notes": "string?"
+        },
+        "ProfileCompletionsInner": {"completions_data": "ProfileCompletion[]", "total": "uint", "per_page": "uint"},
+        "ProfileCompletionsPage": {
+            "completions": "ProfileCompletionsInner", "gamemode": "GamemodeFilter", "difficulty": "Difficulty?", "page": "uint"
+        },
+        "CreatedCounts": {
+            "rate": "DifficultyCounts", "feature": "DifficultyCounts", "epic": "DifficultyCounts",
+            "legendary": "DifficultyCounts", "mythic": "DifficultyCounts", "all_ratings": "DifficultyCounts"
+        },
+        "CreatedSummaryInner": {"player": "CreatedCounts", "total": "CreatedCounts", "player_total": "uint"},
+        "ProfileCreatedSummary": {"summary": "CreatedSummaryInner", "gamemode": "GamemodeFilter"},
+        "CreatedLevel": {"level_id": "int", "level_name": "string?", "rating": "Rating?", "difficulty": "Difficulty?"},
+        "ProfileCreatedLevels": {"created": "CreatedLevel[]"},
+        "CompareInfo": {
+            "id": "int", "username": "string", "level_thumbnail": "int?", "profile_picture": "string?",
+            "discord_avatar_deco": "string?", "avatar_deco_id": "int?", "favorite_classic": "int?",
+            "favorite_platformer": "int?", "icon_set": "IconSet?"
+        },
+        "CompareStats": {
+            "$include": [{"type": "DifficultyCountsBase"}, {"type": "GDStatCounts"}],
+            "points": "double", "points_platformer": "double", "hardest_classic": "int?", "hardest_platformer": "int?",
+            "hardest_classic_difficulty": "Difficulty?", "hardest_platformer_difficulty": "Difficulty?"
+        },
+        "CompareLevel": {
+            "level_id": "int", "level_name": "string?", "difficulty": "Difficulty?", "rating": "Rating?",
+            "gamemode": "Gamemode?", "points": "double"
+        },
+        "CompareHardest": {"points": "double", "difficulty": "Difficulty?", "level": "CompareLevel?"},
+        "CompareHardestData": {"classic": "CompareHardest", "platformer": "CompareHardest"},
+        "ComparePlayer": {"info": "CompareInfo", "stats": "CompareStats", "hardest_data": "CompareHardestData"},
+        "ProfileComparison": {"player1": "ComparePlayer", "player2": "ComparePlayer"},
+        "CustomDemonlistEntry": {
+            "id": "int", "level_id": "int", "gamemode": "Gamemode?", "difficulty": "Difficulty?", "points": "double",
+            "level_name": "string?", "aredl_placement": "int?", "pemonlist_placement": "int?", "gddl_tier": "double?",
+            "rating": "Rating?", "custom_position": "int", "sheet_opinion": "int?", "gddl_opinion": "int?"
+        },
+        "CustomDemonlistInner": {
+            "custom_demonlist": "CustomDemonlistEntry[]", "total": "uint", "per_page": "uint", "inbetweenTiers": "bool"
+        },
+        "ProfileOpinionsPage": {
+            "custom_demonlist": "CustomDemonlistInner", "gamemode": "GamemodeFilter", "difficulty": "Difficulty?", "page": "uint"
+        },
+        "GDHistoryPoint": {
+            "recordedAt": "int", "lastSeenAt": "int", "source": "HistorySource", "globalRank": "int?",
+            "flags": "int?", "stars": "int?", "diamonds": "int?", "scoins": "int?", "ucoins": "int?", "demons": "int?",
+            "cp": "int?", "moons": "int?",
+            "demonsEasyClassic": "int?", "demonsMediumClassic": "int?", "demonsHardClassic": "int?", "demonsInsaneClassic": "int?", "demonsExtremeClassic": "int?",
+            "demonsEasyPlatformer": "int?", "demonsMediumPlatformer": "int?", "demonsHardPlatformer": "int?", "demonsInsanePlatformer": "int?", "demonsExtremePlatformer": "int?",
+            "demonsWeekly": "int?", "demonsGauntlet": "int?",
+            "autosClassic": "int?", "easiesClassic": "int?", "normalsClassic": "int?", "hardsClassic": "int?", "hardersClassic": "int?", "insanesClassic": "int?",
+            "dailiesClassic": "int?", "gauntletsClassic": "int?",
+            "autosPlatformer": "int?", "easiesPlatformer": "int?", "normalsPlatformer": "int?", "hardsPlatformer": "int?", "hardersPlatformer": "int?", "insanesPlatformer": "int?",
+            "dailiesPlatformer": "int?"
+        },
+        "GSVHistoryPoint": {
+            "recordedAt": "int", "lastSeenAt": "int", "points": "double?", "pointsPlatformer": "double?",
+            "rankClassic": "uint?", "rankPlatformer": "uint?", "rankCreator": "uint?",
+            "rankClassicRegistered": "uint?", "rankPlatformerRegistered": "uint?", "rankCreatorRegistered": "uint?"
+        },
+        "ProfileHistory": {
+            "gd": "GDHistoryPoint[]", "gsv": "GSVHistoryPoint[]", "gdReason": "HistoryReason?", "gsvReason": "HistoryReason?"
+        },
+        "QuickSearchPlayer": {
+            "id": "int", "username": "string", "registered": "bool", "profile_picture": "string?",
+            "discord_avatar_deco": "string?", "avatar_deco_id": "int?", "icon_set": "IconSet?"
+        },
+
+        "LevelCreator": {"user_id": "int?", "name": "string", "account_id": "int?"},
+        "LevelGamemode": {"value": "Gamemode?", "label": "string"},
+        "LevelRating": {"value": "Rating?", "label": "string"},
+        "LevelLength": {"seconds": "int", "display": "string"},
+        "LevelGameVersion": {"raw": "double?", "display": "string?"},
+        "LevelStats": {"object_count": "int?", "downloads": "int?", "likes": "int?", "dislikes": "int?"},
+        "LevelListPlacement": {"name": "string", "value": "double", "label": "string", "url": "string?"},
+        "LevelFeatureFlag": {"active": "bool", "label": "string?"},
+        "LevelAdditionalInfo": {
+            "daily_level": "LevelFeatureFlag", "weekly_demon": "LevelFeatureFlag", "event_level": "LevelFeatureFlag",
+            "map_pack": "any?", "gauntlet": "any?", "lists": "LevelListPlacement[]", "coins_verified": "bool?",
+            "coins": "int?", "exists": "bool"
+        },
+        "LevelSummary": {
+            "level_id": "int", "level_name": "string?", "creator": "LevelCreator", "gamemode": "LevelGamemode",
+            "rating": "LevelRating", "difficulty": "Difficulty?", "reward": "int?", "points": "double",
+            "description": "string?", "length": "LevelLength?", "game_version": "LevelGameVersion", "rating_date": "string?",
+            "stats": "LevelStats", "has_showcase": "bool", "on_list": "bool", "completed": "bool", "exists": "bool",
+            "tags": "string[]", "additional_info": "LevelAdditionalInfo"
+        },
+        "LevelsPage": {"total": "uint", "levels": "LevelSummary[]"},
+        "LevelSong": {
+            "song_id": "int?", "song_name": "string?", "song_creator": "string?", "official": "bool",
+            "ng_song_id": "int?", "video": "string?"
+        },
+        "LevelDetail": {
+            "level_id": "int", "level_name": "string?", "creator": "LevelCreator", "description": "string?",
+            "length": "LevelLength?", "gamemode": "LevelGamemode", "rating": "LevelRating", "difficulty": "Difficulty?",
+            "reward": "int?", "rating_date": "string?", "rated_on": "string?", "game_version": "LevelGameVersion",
+            "showcase_url": "string?", "stats": "LevelStats", "daily_id": "int?", "song_info": "LevelSong[]",
+            "additional_info": "LevelAdditionalInfo", "has_showcase": "bool"
+        },
+        "LevelCompletionUser": {
+            "id": "int", "username": "string", "profile_picture": "string?", "discord_avatar_deco": "string?", "avatar_deco_id": "int?"
+        },
+        "LevelCompletion": {
+            "id": "int", "attempts": "int?", "date": "string?", "source": "string?", "video": "string?", "user": "LevelCompletionUser"
+        },
+        "LevelCompletionsPage": {"total": "uint", "completions": "LevelCompletion[]"},
+        "LevelEnjoyment": {"average": "double?", "total": "uint"},
+        "LevelsEnjoyment": {"enjoyment": "intmap<LevelEnjoyment>"},
+        "RandomLevel": {
+            "$allow_empty": true,
+            "level_id": "int", "level_name": "string?", "creator": "LevelCreator", "song_ids": "int[]", "coins": "int?",
+            "coins_verified": "bool?", "video": "string?", "rating_date": "int?", "gamemode": "LevelGamemode",
+            "rating": "LevelRating", "difficulty": "Difficulty", "difficulty_face": "int", "length": "LevelLength?",
+            "game_version": "LevelGameVersion", "has_showcase": "bool", "on_list": "bool", "lists": "LevelListPlacement[]",
+            "two_player": "bool?", "exists": "bool", "tags": "string[]"
+        },
+        "RandomLevels": {"levels": "RandomLevel[]"},
+        "SheetTier": {
+            "id": "int", "name": "string", "color": "string", "game_difficulty": "int[]?", "projected_difficulty": "int?",
+            "relative_gddl_tier": "int[]?"
+        },
+        "PlatDiffchartTier": {
+            "id": "int", "name": "string", "color": "string", "gd_difficulty": "int[]?", "relative_sheet_tier": "int[]?"
+        },
+        "SheetTiers": {"sheet_tiers": "SheetTier[]", "plat_diffchart_tiers": "PlatDiffchartTier[]"}
+    },
+    "endpoints": [
+        {"method": "getBadges", "path": "/getbadges", "response": "BadgeInfo[]", "samples": [{}]},
+        {"method": "getGDWelcome", "path": "/gd/u/", "response": "GDWelcome", "samples": [{}]},
+        {"method": "getGDUser", "path": "/gd/u/{search}", "response": "GDUser", "samples": [
+            {"path": {"search": "Zoink"}},
+            {"path": {"search": "Split72"}, "query": {"search_type": "username"}}
+        ]},
+        {"method": "getCountries", "path": "/getcountries", "response": "Country[]", "samples": [{}]},
+        {"method": "getIntermediateRegions", "path": "/getintregions", "response": "IntermediateRegion[]", "samples": [{}]},
+        {"method": "getRegions", "path": "/getregions", "response": "Region[]", "samples": [{}]},
+        {"method": "getSubdivisions", "path": "/getsubdivisions", "response": "Subdivision[]", "samples": [{}]},
+        {"method": "getSubregions", "path": "/getsubregions", "response": "Subregion[]", "samples": [{}]},
+        {"method": "getLevels", "path": "/levels", "response": "LevelsPage", "samples": [
+            {"query": {"limit": "20"}},
+            {"query": {"difficulty": "extreme_demon", "sort_by": "points", "sort_order": "desc", "limit": "20"}},
+            {"query": {"gamemode": "1", "rating": "epic", "limit": "10"}}
+        ]},
+        {"method": "getLevelsEnjoyment", "path": "/levels/enjoyment", "response": "LevelsEnjoyment", "samples": [
+            {"query": {"level_ids": "148598469,117028042"}}
+        ]},
+        {"method": "getLevel", "path": "/levels/{level_id}", "response": "LevelDetail", "samples": [
+            {"path": {"level_id": "148598469"}},
+            {"path": {"level_id": "117028042"}}
+        ]},
+        {"method": "getLevelCompletions", "path": "/levels/{level_id}/completions", "response": "LevelCompletionsPage", "samples": [
+            {"path": {"level_id": "148598469"}, "query": {"limit": "20"}}
+        ]},
+        {"method": "getRandomLevels", "path": "/randomlevel", "response": "RandomLevels", "samples": [
+            {"query": {"count": "10"}},
+            {"query": {"count": "5", "gamemode": "1"}}
+        ]},
+        {"method": "getSheetTiers", "path": "/getsheettiers", "response": "SheetTiers", "samples": [{}]},
+        {"method": "getThresholds", "path": "/getthresholds", "response": "Thresholds", "samples": [{}]},
+        {"method": "getLeaderboard", "path": "/leaderboard", "response": "LeaderboardPage", "samples": [
+            {"query": {"section": "0", "leaderboard_ids": "0", "per_page": "50"}},
+            {"query": {"section": "1", "leaderboard_ids": "1", "per_page": "20"}},
+            {"query": {"section": "3", "leaderboard_ids": "25", "per_page": "20"}},
+            {"query": {"section": "0", "leaderboard_ids": "24", "per_page": "20", "exclusive": "true", "countries": "US"}}
+        ]},
+        {"method": "getDiscordRoles", "path": "/discordroles", "response": "DiscordRoles", "samples": [{}]},
+        {"method": "getFeaturedAchievements", "path": "/getfeaturedachievements", "response": "FeaturedAchievements", "samples": [
+            {"query": {"limit": "5"}}
+        ]},
+        {"method": "getProfileHeader", "path": "/profile/{id}/header", "response": "ProfileHeader", "samples": [
+            {"path": {"id": "15410"}},
+            {"path": {"id": "11839560"}, "query": {"id_type": "gd"}}
+        ]},
+        {"method": "getProfileOverview", "path": "/profile/{id}/overview", "response": "ProfileOverview", "samples": [
+            {"path": {"id": "15410"}},
+            {"path": {"id": "11945"}}
+        ]},
+        {"method": "getProfileCompletionsSummary", "path": "/profile/{id}/completions", "response": "ProfileCompletionsSummary", "samples": [
+            {"path": {"id": "15410"}, "query": {"section": "summary"}},
+            {"path": {"id": "11945"}, "query": {"section": "summary", "gamemode": "platformer"}}
+        ]},
+        {"method": "getProfileCompletions", "path": "/profile/{id}/completions", "response": "ProfileCompletionsPage", "samples": [
+            {"path": {"id": "15410"}, "query": {"section": "completions"}},
+            {"path": {"id": "11945"}, "query": {"section": "completions", "gamemode": "classic", "difficulty": "12"}}
+        ]},
+        {"method": "getProfileCreatedSummary", "path": "/profile/{id}/created", "response": "ProfileCreatedSummary", "samples": [
+            {"path": {"id": "11945"}, "query": {"section": "summary"}}
+        ]},
+        {"method": "getProfileCreatedLevels", "path": "/profile/{id}/created", "response": "ProfileCreatedLevels", "samples": [
+            {"path": {"id": "11945"}, "query": {"section": "levels"}}
+        ]},
+        {"method": "getProfileComparison", "path": "/profile/{id}/compare", "response": "ProfileComparison", "samples": [
+            {"path": {"id": "15410"}, "query": {"opponent": "11945"}}
+        ]},
+        {"method": "getProfileOpinions", "path": "/profile/{id}/opinions", "response": "ProfileOpinionsPage", "samples": [
+            {"path": {"id": "15410"}, "query": {"section": "demonlist"}}
+        ]},
+        {"method": "getProfileHistory", "path": "/profile/{id}/history", "response": "ProfileHistory", "samples": [
+            {"path": {"id": "11945"}, "query": {"from": "1764000000"}},
+            {"path": {"id": "15410"}, "query": {"from": "1764000000", "stats": "stars,points,rankClassic"}}
+        ]},
+        {"method": "quickSearch", "path": "/quicksearch", "response": "QuickSearchPlayer[]", "samples": [
+            {"query": {"search": "zoi"}}
+        ]},
+        {"method": "getWebsiteStats", "path": "/websitestats", "response": "WebsiteStats", "samples": [{}]},
+        {"method": "getSupporters", "path": "/getsupporters", "response": "Supporters", "samples": [{}]},
+        {"method": "getStaff", "path": "/getstaff", "response": "StaffMember[]", "samples": [{}]},
+        {"method": "getDailyLevel", "path": "/dailylevel", "response": "DailyLevel", "samples": [{}]}
+    ]
+}

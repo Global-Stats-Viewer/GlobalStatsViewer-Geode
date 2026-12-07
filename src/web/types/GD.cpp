@@ -20,7 +20,7 @@ geode::Result<GDUser> matjson::Serialize<GDUser>::fromJson(Value const& value) {
         .numStr("player_id", out.playerID)
         ("username", out.username)
         ("flags", out.flags)
-        ("discords", out.discordIDs)
+        ("discords", out.discords)
         .numStr("pointercrate_id", out.pointercrateID)
         ("pointercrate_name", out.pointercrateName)
         ("rank_global", out.globalRank)
