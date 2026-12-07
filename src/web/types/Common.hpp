@@ -81,8 +81,6 @@ namespace gsv::model {
         uint64_t insaneDemon = 0;
         uint64_t extremeDemon = 0;
         std::optional<uint64_t> unrated;
-
-        static void read(json::Reader& r, DifficultyCounts& out, std::string_view suffix = "");
     };
 
     struct GDStatCounts {
@@ -96,10 +94,6 @@ namespace gsv::model {
         uint64_t weeklyDemons = 0;
         uint64_t gauntletDemons = 0;
         uint64_t gauntlets = 0;
-
-        static void read(json::Reader& r, GDStatCounts& out);
     };
 }
 
-GSV_JSON_TYPE(gsv::model::IconSet);
-GSV_JSON_TYPE(gsv::model::DifficultyCounts);

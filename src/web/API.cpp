@@ -104,14 +104,13 @@ namespace {
     APIResult<T> parseResponse(web::WebResponse const& res) {
         if (!res.ok()) return geode::Err(responseError(res));
 
-        auto json = res.json();
-        if (!json) return geode::Err(APIError{APIError::Kind::Parse, res.code(), fmt::format("Invalid JSON: {}", json.unwrapErr())});
+        auto body = res.string();
+        if (!body) return geode::Err(APIError{APIError::Kind::Parse, res.code(), fmt::format("Invalid response body: {}", body.unwrapErr())});
 
-        T out{};
-        auto parsed = json::readValue(json.unwrap(), out);
+        auto parsed = json::parse<T>(body.unwrap());
         if (!parsed) return geode::Err(APIError{APIError::Kind::Parse, res.code(), std::move(parsed).unwrapErr()});
 
-        return geode::Ok(std::move(out));
+        return geode::Ok(std::move(parsed).unwrap());
     }
 
     template <class T>

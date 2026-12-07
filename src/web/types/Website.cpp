@@ -1,108 +1,127 @@
+#include "Glaze.hpp"
 #include "Website.hpp"
 
-using namespace gsv::model;
+template <>
+struct glz::meta<gsv::model::WebsiteStats> {
+    using T = gsv::model::WebsiteStats;
+    static constexpr auto value = glz::object(
+        "registered_accounts", &T::registeredAccounts,
+        "tracked_players", &T::trackedPlayers,
+        "completions", &T::completions
+    );
+};
 
-geode::Result<WebsiteStats> matjson::Serialize<WebsiteStats>::fromJson(Value const& value) {
-    WebsiteStats out;
-    json::Reader r(value);
-    r("registered_accounts", out.registeredAccounts)
-        ("tracked_players", out.trackedPlayers)
-        ("completions", out.completions);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::Supporter> {
+    using T = gsv::model::Supporter;
+    static constexpr auto value = glz::object(
+        "id", &T::id,
+        "username", &T::username,
+        "profile_picture", &T::profilePicture,
+        "discord_avatar_deco", &T::discordAvatarDeco,
+        "avatar_deco_id", &T::avatarDecoID,
+        "registered", &T::registered,
+        "supporter_level", &T::supporterLevel
+    );
+};
 
-geode::Result<Supporter> matjson::Serialize<Supporter>::fromJson(Value const& value) {
-    Supporter out;
-    json::Reader r(value);
-    r("id", out.id)
-        ("username", out.username)
-        ("profile_picture", out.profilePicture)
-        ("discord_avatar_deco", out.discordAvatarDeco)
-        ("avatar_deco_id", out.avatarDecoID)
-        ("registered", out.registered)
-        ("supporter_level", out.supporterLevel);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::Supporters> {
+    using T = gsv::model::Supporters;
+    static constexpr auto value = glz::object(
+        "supporters", &T::supporters,
+        "boosters", &T::boosters
+    );
+};
 
-geode::Result<Supporters> matjson::Serialize<Supporters>::fromJson(Value const& value) {
-    Supporters out;
-    json::Reader r(value);
-    r("supporters", out.supporters)
-        ("boosters", out.boosters);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::StaffMember> {
+    using T = gsv::model::StaffMember;
+    static constexpr auto value = glz::object(
+        "id", &T::id,
+        "username", &T::username,
+        "profile_picture", &T::profilePicture,
+        "discord_avatar_deco", &T::discordAvatarDeco,
+        "registered", &T::registered,
+        "permission_level", &T::permissionLevel
+    );
+};
 
-geode::Result<StaffMember> matjson::Serialize<StaffMember>::fromJson(Value const& value) {
-    StaffMember out;
-    json::Reader r(value);
-    r("id", out.id)
-        ("username", out.username)
-        ("profile_picture", out.profilePicture)
-        ("discord_avatar_deco", out.discordAvatarDeco)
-        ("registered", out.registered)
-        ("permission_level", out.permissionLevel);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::DailyLevel> {
+    using T = gsv::model::DailyLevel;
+    static constexpr auto value = glz::object(
+        "daily_id", &T::dailyID
+    );
+};
 
-geode::Result<DailyLevel> matjson::Serialize<DailyLevel>::fromJson(Value const& value) {
-    DailyLevel out;
-    json::Reader r(value);
-    r("daily_id", out.dailyID);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::BadgeInfo> {
+    using T = gsv::model::BadgeInfo;
+    static constexpr auto value = glz::object(
+        "id", &T::id,
+        "name", &T::name,
+        "description", &T::description
+    );
+};
 
-geode::Result<BadgeInfo> matjson::Serialize<BadgeInfo>::fromJson(Value const& value) {
-    BadgeInfo out;
-    json::Reader r(value);
-    r("id", out.id)
-        ("name", out.name)
-        ("description", out.description);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::Thresholds> {
+    using T = gsv::model::Thresholds;
+    static constexpr auto value = glz::object(
+        "classic", &T::classic,
+        "platformer", &T::platformer
+    );
+};
 
-geode::Result<Thresholds> matjson::Serialize<Thresholds>::fromJson(Value const& value) {
-    Thresholds out;
-    json::Reader r(value);
-    r("classic", out.classic)
-        ("platformer", out.platformer);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::DiscordRole> {
+    using T = gsv::model::DiscordRole;
+    static constexpr auto value = glz::object(
+        "key", &T::key,
+        "name", &T::name,
+        "discord_role_id", &T::discordRoleID,
+        "color", &T::color,
+        "color2", &T::color2,
+        "priority", &T::priority,
+        "requirements", &T::requirements,
+        "group", &T::group
+    );
+};
 
-geode::Result<DiscordRole> matjson::Serialize<DiscordRole>::fromJson(Value const& value) {
-    DiscordRole out;
-    json::Reader r(value);
-    r("key", out.key)
-        ("name", out.name)
-        ("discord_role_id", out.discordRoleID)
-        ("color", out.color)
-        ("color2", out.color2)
-        ("priority", out.priority)
-        ("requirements", out.requirements)
-        ("group", out.group);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::DiscordRoles> {
+    using T = gsv::model::DiscordRoles;
+    static constexpr auto value = glz::object(
+        "roles", &T::roles
+    );
+};
 
-geode::Result<DiscordRoles> matjson::Serialize<DiscordRoles>::fromJson(Value const& value) {
-    DiscordRoles out;
-    json::Reader r(value);
-    r("roles", out.roles);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::FeaturedAchievement> {
+    using T = gsv::model::FeaturedAchievement;
+    static constexpr auto value = glz::object(
+        "id", &T::id,
+        "description", &T::description,
+        "link", &T::link,
+        "image", &T::images,
+        "time", &T::time
+    );
+};
 
-geode::Result<FeaturedAchievement> matjson::Serialize<FeaturedAchievement>::fromJson(Value const& value) {
-    FeaturedAchievement out;
-    json::Reader r(value);
-    r("id", out.id)
-        ("description", out.description)
-        ("link", out.link)
-        ("image", out.images)
-        ("time", out.time);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::FeaturedAchievements> {
+    using T = gsv::model::FeaturedAchievements;
+    static constexpr auto value = glz::object(
+        "achievements", &T::achievements
+    );
+};
 
-geode::Result<FeaturedAchievements> matjson::Serialize<FeaturedAchievements>::fromJson(Value const& value) {
-    FeaturedAchievements out;
-    json::Reader r(value);
-    r("achievements", out.achievements);
-    return r.finish(std::move(out));
-}
+GSV_JSON_IMPL(gsv::model::WebsiteStats);
+GSV_JSON_IMPL(gsv::model::Supporters);
+GSV_JSON_IMPL(std::vector<gsv::model::StaffMember>);
+GSV_JSON_IMPL(gsv::model::DailyLevel);
+GSV_JSON_IMPL(std::vector<gsv::model::BadgeInfo>);
+GSV_JSON_IMPL(gsv::model::Thresholds);
+GSV_JSON_IMPL(gsv::model::DiscordRoles);
+GSV_JSON_IMPL(gsv::model::FeaturedAchievements);

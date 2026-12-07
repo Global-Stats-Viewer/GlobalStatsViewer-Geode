@@ -2,6 +2,8 @@
 
 #include "Json.hpp"
 
+#include <map>
+
 namespace gsv::model {
     struct WebsiteStats {
         uint64_t registeredAccounts = 0;
@@ -77,13 +79,10 @@ namespace gsv::model {
 }
 
 GSV_JSON_TYPE(gsv::model::WebsiteStats);
-GSV_JSON_TYPE(gsv::model::Supporter);
 GSV_JSON_TYPE(gsv::model::Supporters);
-GSV_JSON_TYPE(gsv::model::StaffMember);
+GSV_JSON_TYPE(std::vector<gsv::model::StaffMember>);
 GSV_JSON_TYPE(gsv::model::DailyLevel);
-GSV_JSON_TYPE(gsv::model::BadgeInfo);
+GSV_JSON_TYPE(std::vector<gsv::model::BadgeInfo>);
 GSV_JSON_TYPE(gsv::model::Thresholds);
-GSV_JSON_TYPE(gsv::model::DiscordRole);
 GSV_JSON_TYPE(gsv::model::DiscordRoles);
-GSV_JSON_TYPE(gsv::model::FeaturedAchievement);
 GSV_JSON_TYPE(gsv::model::FeaturedAchievements);

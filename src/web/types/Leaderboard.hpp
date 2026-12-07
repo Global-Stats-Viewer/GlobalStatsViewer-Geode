@@ -94,5 +94,4 @@ namespace gsv::model {
     };
 }
 
-GSV_JSON_TYPE(gsv::model::LeaderboardEntry);
 GSV_JSON_TYPE(gsv::model::LeaderboardPage);

@@ -2,6 +2,10 @@
 
 #include "Common.hpp"
 
+#include <matjson.hpp>
+
+#include <map>
+
 namespace gsv::model {
     enum class LevelDifficultyFilter : uint8_t {
         Auto,
@@ -380,26 +384,9 @@ namespace gsv::model {
     };
 }
 
-GSV_JSON_TYPE(gsv::model::LevelCreator);
-GSV_JSON_TYPE(gsv::model::LevelGamemode);
-GSV_JSON_TYPE(gsv::model::LevelRating);
-GSV_JSON_TYPE(gsv::model::LevelLength);
-GSV_JSON_TYPE(gsv::model::LevelGameVersion);
-GSV_JSON_TYPE(gsv::model::LevelStats);
-GSV_JSON_TYPE(gsv::model::LevelListPlacement);
-GSV_JSON_TYPE(gsv::model::LevelFeatureFlag);
-GSV_JSON_TYPE(gsv::model::LevelAdditionalInfo);
-GSV_JSON_TYPE(gsv::model::LevelSummary);
 GSV_JSON_TYPE(gsv::model::LevelsPage);
-GSV_JSON_TYPE(gsv::model::LevelSong);
-GSV_JSON_TYPE(gsv::model::LevelDetail);
-GSV_JSON_TYPE(gsv::model::LevelCompletionUser);
-GSV_JSON_TYPE(gsv::model::LevelCompletion);
-GSV_JSON_TYPE(gsv::model::LevelCompletionsPage);
-GSV_JSON_TYPE(gsv::model::LevelEnjoyment);
 GSV_JSON_TYPE(gsv::model::LevelsEnjoyment);
-GSV_JSON_TYPE(gsv::model::RandomLevel);
+GSV_JSON_TYPE(gsv::model::LevelDetail);
+GSV_JSON_TYPE(gsv::model::LevelCompletionsPage);
 GSV_JSON_TYPE(gsv::model::RandomLevels);
-GSV_JSON_TYPE(gsv::model::SheetTier);
-GSV_JSON_TYPE(gsv::model::PlatDiffchartTier);
 GSV_JSON_TYPE(gsv::model::SheetTiers);

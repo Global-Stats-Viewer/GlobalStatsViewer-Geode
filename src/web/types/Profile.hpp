@@ -4,6 +4,8 @@
 #include "GD.hpp"
 #include "Geolocation.hpp"
 
+#include <map>
+
 namespace gsv::model {
     enum class IdType : uint8_t {
         GSV,
@@ -359,29 +361,13 @@ namespace gsv::model {
     };
 }
 
-GSV_JSON_TYPE(gsv::model::ProfileInfo);
-GSV_JSON_TYPE(gsv::model::ProfileLocation);
 GSV_JSON_TYPE(gsv::model::ProfileHeader);
-GSV_JSON_TYPE(gsv::model::ProfileStats);
-GSV_JSON_TYPE(gsv::model::ProfileLevel);
-GSV_JSON_TYPE(gsv::model::ProfileRanks);
 GSV_JSON_TYPE(gsv::model::ProfileOverview);
 GSV_JSON_TYPE(gsv::model::ProfileCompletionsSummary);
-GSV_JSON_TYPE(gsv::model::ProfileCompletion);
 GSV_JSON_TYPE(gsv::model::ProfileCompletionsPage);
-GSV_JSON_TYPE(gsv::model::CreatedCounts);
 GSV_JSON_TYPE(gsv::model::ProfileCreatedSummary);
-GSV_JSON_TYPE(gsv::model::CreatedLevel);
 GSV_JSON_TYPE(gsv::model::ProfileCreatedLevels);
-GSV_JSON_TYPE(gsv::model::CompareInfo);
-GSV_JSON_TYPE(gsv::model::CompareStats);
-GSV_JSON_TYPE(gsv::model::CompareLevel);
-GSV_JSON_TYPE(gsv::model::CompareHardest);
-GSV_JSON_TYPE(gsv::model::ComparePlayer);
 GSV_JSON_TYPE(gsv::model::ProfileComparison);
-GSV_JSON_TYPE(gsv::model::CustomDemonlistEntry);
 GSV_JSON_TYPE(gsv::model::ProfileOpinionsPage);
-GSV_JSON_TYPE(gsv::model::GDHistoryPoint);
-GSV_JSON_TYPE(gsv::model::GSVHistoryPoint);
 GSV_JSON_TYPE(gsv::model::ProfileHistory);
-GSV_JSON_TYPE(gsv::model::QuickSearchPlayer);
+GSV_JSON_TYPE(std::vector<gsv::model::QuickSearchPlayer>);

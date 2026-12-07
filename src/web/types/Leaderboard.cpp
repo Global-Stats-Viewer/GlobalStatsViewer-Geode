@@ -1,42 +1,45 @@
+#include "CommonMeta.hpp"
 #include "Leaderboard.hpp"
 
-using namespace gsv::model;
+template <>
+struct glz::meta<gsv::model::LeaderboardEntry> {
+    using T = gsv::model::LeaderboardEntry;
+    static constexpr auto value = glz::object(
+        "id", &T::id,
+        "rank", &T::rank,
+        "metric", &T::metric,
+        "username", &T::username,
+        "gd_acc_id", gsv::model::json::numStr<&T::gdAccountID>(),
+        "pointercrate_acc_id", gsv::model::json::numStr<&T::pointercrateID>(),
+        "aredl_uuid", &T::aredlUUID,
+        "pemonlist_uuid", &T::pemonlistUUID,
+        "badges", &T::badges,
+        "level_thumbnail", &T::levelThumbnail,
+        "hardest_level_name", &T::hardestLevelName,
+        "hardest_difficulty", &T::hardestDifficulty,
+        "total_completions", &T::totalCompletions,
+        "location_code", &T::countryCode,
+        "location_code_2", &T::countryCode2,
+        "subdivision_code", &T::subdivisionCode,
+        "registered", &T::registered,
+        "filter_rank", &T::filterRank,
+        "profile_picture", &T::profilePicture,
+        "avatar_deco_id", &T::avatarDecoID,
+        "discord_avatar_deco", &T::discordAvatarDeco,
+        "icon_set", &T::iconSet
+    );
+};
 
-geode::Result<LeaderboardEntry> matjson::Serialize<LeaderboardEntry>::fromJson(Value const& value) {
-    LeaderboardEntry out;
-    json::Reader r(value);
-    r("id", out.id)
-        ("rank", out.rank)
-        ("metric", out.metric)
-        ("username", out.username)
-        .numStr("gd_acc_id", out.gdAccountID)
-        .numStr("pointercrate_acc_id", out.pointercrateID)
-        ("aredl_uuid", out.aredlUUID)
-        ("pemonlist_uuid", out.pemonlistUUID)
-        ("badges", out.badges)
-        ("level_thumbnail", out.levelThumbnail)
-        ("hardest_level_name", out.hardestLevelName)
-        ("hardest_difficulty", out.hardestDifficulty)
-        ("total_completions", out.totalCompletions)
-        ("location_code", out.countryCode)
-        ("location_code_2", out.countryCode2)
-        ("subdivision_code", out.subdivisionCode)
-        ("registered", out.registered)
-        ("filter_rank", out.filterRank)
-        ("profile_picture", out.profilePicture)
-        ("avatar_deco_id", out.avatarDecoID)
-        ("discord_avatar_deco", out.discordAvatarDeco)
-        ("icon_set", out.iconSet);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LeaderboardPage> {
+    using T = gsv::model::LeaderboardPage;
+    static constexpr auto value = glz::object(
+        "leaderboard", &T::entries,
+        "total_rows", &T::totalRows,
+        "total_pages", &T::totalPages,
+        "is_filtered", &T::isFiltered,
+        "last_refreshed", gsv::model::json::numStr<&T::lastRefreshed>()
+    );
+};
 
-geode::Result<LeaderboardPage> matjson::Serialize<LeaderboardPage>::fromJson(Value const& value) {
-    LeaderboardPage out;
-    json::Reader r(value);
-    r("leaderboard", out.entries)
-        ("total_rows", out.totalRows)
-        ("total_pages", out.totalPages)
-        ("is_filtered", out.isFiltered)
-        .numStr("last_refreshed", out.lastRefreshed);
-    return r.finish(std::move(out));
-}
+GSV_JSON_IMPL(gsv::model::LeaderboardPage);

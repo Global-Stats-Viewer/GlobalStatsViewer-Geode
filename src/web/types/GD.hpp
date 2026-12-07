@@ -104,6 +104,5 @@ namespace gsv::model {
     };
 }
 
-GSV_JSON_TYPE(gsv::model::GDStats);
 GSV_JSON_TYPE(gsv::model::GDUser);
 GSV_JSON_TYPE(gsv::model::GDWelcome);

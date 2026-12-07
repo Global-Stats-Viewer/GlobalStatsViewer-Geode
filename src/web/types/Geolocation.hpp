@@ -60,8 +60,8 @@ namespace gsv::model {
     };
 }
 
-GSV_JSON_TYPE(gsv::model::Country);
-GSV_JSON_TYPE(gsv::model::Subdivision);
-GSV_JSON_TYPE(gsv::model::Region);
-GSV_JSON_TYPE(gsv::model::Subregion);
-GSV_JSON_TYPE(gsv::model::IntermediateRegion);
+GSV_JSON_TYPE(std::vector<gsv::model::Country>);
+GSV_JSON_TYPE(std::vector<gsv::model::Subdivision>);
+GSV_JSON_TYPE(std::vector<gsv::model::Region>);
+GSV_JSON_TYPE(std::vector<gsv::model::Subregion>);
+GSV_JSON_TYPE(std::vector<gsv::model::IntermediateRegion>);

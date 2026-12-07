@@ -1,276 +1,293 @@
+#include "CommonMeta.hpp"
 #include "Levels.hpp"
 
-using namespace gsv::model;
+template <>
+struct glz::meta<gsv::model::LevelCreator> {
+    using T = gsv::model::LevelCreator;
+    static constexpr auto value = glz::object(
+        "user_id", &T::userID,
+        "name", &T::name,
+        "account_id", &T::accountID
+    );
+};
 
-geode::Result<LevelCreator> matjson::Serialize<LevelCreator>::fromJson(Value const& value) {
-    LevelCreator out;
-    json::Reader r(value);
-    r("user_id", out.userID)
-        ("name", out.name)
-        ("account_id", out.accountID);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelGamemode> {
+    using T = gsv::model::LevelGamemode;
+    static constexpr auto value = glz::object(
+        "value", &T::value,
+        "label", &T::label
+    );
+};
 
-geode::Result<LevelGamemode> matjson::Serialize<LevelGamemode>::fromJson(Value const& value) {
-    LevelGamemode out;
-    json::Reader r(value);
-    r("value", out.value)
-        ("label", out.label);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelRating> {
+    using T = gsv::model::LevelRating;
+    static constexpr auto value = glz::object(
+        "value", &T::value,
+        "label", &T::label
+    );
+};
 
-geode::Result<LevelRating> matjson::Serialize<LevelRating>::fromJson(Value const& value) {
-    LevelRating out;
-    json::Reader r(value);
-    r("value", out.value)
-        ("label", out.label);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelLength> {
+    using T = gsv::model::LevelLength;
+    static constexpr auto value = glz::object(
+        "seconds", &T::seconds,
+        "display", &T::display
+    );
+};
 
-geode::Result<LevelLength> matjson::Serialize<LevelLength>::fromJson(Value const& value) {
-    LevelLength out;
-    json::Reader r(value);
-    r("seconds", out.seconds)
-        ("display", out.display);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelGameVersion> {
+    using T = gsv::model::LevelGameVersion;
+    static constexpr auto value = glz::object(
+        "raw", &T::raw,
+        "display", &T::display
+    );
+};
 
-geode::Result<LevelGameVersion> matjson::Serialize<LevelGameVersion>::fromJson(Value const& value) {
-    LevelGameVersion out;
-    json::Reader r(value);
-    r("raw", out.raw)
-        ("display", out.display);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelStats> {
+    using T = gsv::model::LevelStats;
+    static constexpr auto value = glz::object(
+        "object_count", &T::objectCount,
+        "downloads", &T::downloads,
+        "likes", &T::likes,
+        "dislikes", &T::dislikes
+    );
+};
 
-geode::Result<LevelStats> matjson::Serialize<LevelStats>::fromJson(Value const& value) {
-    LevelStats out;
-    json::Reader r(value);
-    r("object_count", out.objectCount)
-        ("downloads", out.downloads)
-        ("likes", out.likes)
-        ("dislikes", out.dislikes);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelListPlacement> {
+    using T = gsv::model::LevelListPlacement;
+    static constexpr auto value = glz::object(
+        "name", &T::name,
+        "value", &T::value,
+        "label", &T::label,
+        "url", &T::url
+    );
+};
 
-geode::Result<LevelListPlacement> matjson::Serialize<LevelListPlacement>::fromJson(Value const& value) {
-    LevelListPlacement out;
-    json::Reader r(value);
-    r("name", out.name)
-        ("value", out.value)
-        ("label", out.label)
-        ("url", out.url);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelFeatureFlag> {
+    using T = gsv::model::LevelFeatureFlag;
+    static constexpr auto value = glz::object(
+        "active", &T::active,
+        "label", &T::label
+    );
+};
 
-geode::Result<LevelFeatureFlag> matjson::Serialize<LevelFeatureFlag>::fromJson(Value const& value) {
-    LevelFeatureFlag out;
-    json::Reader r(value);
-    r("active", out.active)
-        ("label", out.label);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelAdditionalInfo> {
+    using T = gsv::model::LevelAdditionalInfo;
+    static constexpr auto value = glz::object(
+        "daily_level", &T::dailyLevel,
+        "weekly_demon", &T::weeklyDemon,
+        "event_level", &T::eventLevel,
+        "map_pack", gsv::model::json::raw<&T::mapPack>(),
+        "gauntlet", gsv::model::json::raw<&T::gauntlet>(),
+        "lists", &T::lists,
+        "coins_verified", &T::coinsVerified,
+        "coins", &T::coins,
+        "exists", &T::exists
+    );
+};
 
-geode::Result<LevelAdditionalInfo> matjson::Serialize<LevelAdditionalInfo>::fromJson(Value const& value) {
-    LevelAdditionalInfo out;
-    json::Reader r(value);
-    r("daily_level", out.dailyLevel)
-        ("weekly_demon", out.weeklyDemon)
-        ("event_level", out.eventLevel)
-        ("map_pack", out.mapPack)
-        ("gauntlet", out.gauntlet)
-        ("lists", out.lists)
-        ("coins_verified", out.coinsVerified)
-        ("coins", out.coins)
-        ("exists", out.exists);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelSummary> {
+    using T = gsv::model::LevelSummary;
+    static constexpr auto value = glz::object(
+        "level_id", &T::levelID,
+        "level_name", &T::levelName,
+        "creator", &T::creator,
+        "gamemode", &T::gamemode,
+        "rating", &T::rating,
+        "difficulty", &T::difficulty,
+        "reward", &T::reward,
+        "points", &T::points,
+        "description", &T::description,
+        "length", &T::length,
+        "game_version", &T::gameVersion,
+        "rating_date", &T::ratingDate,
+        "stats", &T::stats,
+        "has_showcase", &T::hasShowcase,
+        "on_list", &T::onList,
+        "completed", &T::completed,
+        "exists", &T::exists,
+        "tags", &T::tags,
+        "additional_info", &T::additionalInfo
+    );
+};
 
-geode::Result<LevelSummary> matjson::Serialize<LevelSummary>::fromJson(Value const& value) {
-    LevelSummary out;
-    json::Reader r(value);
-    r("level_id", out.levelID)
-        ("level_name", out.levelName)
-        ("creator", out.creator)
-        ("gamemode", out.gamemode)
-        ("rating", out.rating)
-        ("difficulty", out.difficulty)
-        ("reward", out.reward)
-        ("points", out.points)
-        ("description", out.description)
-        ("length", out.length)
-        ("game_version", out.gameVersion)
-        ("rating_date", out.ratingDate)
-        ("stats", out.stats)
-        ("has_showcase", out.hasShowcase)
-        ("on_list", out.onList)
-        ("completed", out.completed)
-        ("exists", out.exists)
-        ("tags", out.tags)
-        ("additional_info", out.additionalInfo);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelsPage> {
+    using T = gsv::model::LevelsPage;
+    static constexpr auto value = glz::object(
+        "total", &T::total,
+        "levels", &T::levels
+    );
+};
 
-geode::Result<LevelsPage> matjson::Serialize<LevelsPage>::fromJson(Value const& value) {
-    LevelsPage out;
-    json::Reader r(value);
-    r("total", out.total)
-        ("levels", out.levels);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelSong> {
+    using T = gsv::model::LevelSong;
+    static constexpr auto value = glz::object(
+        "song_id", &T::songID,
+        "song_name", &T::songName,
+        "song_creator", &T::songCreator,
+        "official", &T::official,
+        "ng_song_id", &T::ngSongID,
+        "video", &T::video
+    );
+};
 
-geode::Result<LevelSong> matjson::Serialize<LevelSong>::fromJson(Value const& value) {
-    LevelSong out;
-    json::Reader r(value);
-    r("song_id", out.songID)
-        ("song_name", out.songName)
-        ("song_creator", out.songCreator)
-        ("official", out.official)
-        ("ng_song_id", out.ngSongID)
-        ("video", out.video);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelDetail> {
+    using T = gsv::model::LevelDetail;
+    static constexpr auto value = glz::object(
+        "level_id", &T::levelID,
+        "level_name", &T::levelName,
+        "creator", &T::creator,
+        "description", &T::description,
+        "length", &T::length,
+        "gamemode", &T::gamemode,
+        "rating", &T::rating,
+        "difficulty", &T::difficulty,
+        "reward", &T::reward,
+        "rating_date", &T::ratingDate,
+        "rated_on", &T::ratedOn,
+        "game_version", &T::gameVersion,
+        "showcase_url", &T::showcaseURL,
+        "stats", &T::stats,
+        "daily_id", &T::dailyID,
+        "song_info", &T::songs,
+        "additional_info", &T::additionalInfo,
+        "has_showcase", &T::hasShowcase
+    );
+};
 
-geode::Result<LevelDetail> matjson::Serialize<LevelDetail>::fromJson(Value const& value) {
-    LevelDetail out;
-    json::Reader r(value);
-    r("level_id", out.levelID)
-        ("level_name", out.levelName)
-        ("creator", out.creator)
-        ("description", out.description)
-        ("length", out.length)
-        ("gamemode", out.gamemode)
-        ("rating", out.rating)
-        ("difficulty", out.difficulty)
-        ("reward", out.reward)
-        ("rating_date", out.ratingDate)
-        ("rated_on", out.ratedOn)
-        ("game_version", out.gameVersion)
-        ("showcase_url", out.showcaseURL)
-        ("stats", out.stats)
-        ("daily_id", out.dailyID)
-        ("song_info", out.songs)
-        ("additional_info", out.additionalInfo)
-        ("has_showcase", out.hasShowcase);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelCompletionUser> {
+    using T = gsv::model::LevelCompletionUser;
+    static constexpr auto value = glz::object(
+        "id", &T::id,
+        "username", &T::username,
+        "profile_picture", &T::profilePicture,
+        "discord_avatar_deco", &T::discordAvatarDeco,
+        "avatar_deco_id", &T::avatarDecoID
+    );
+};
 
-geode::Result<LevelCompletionUser> matjson::Serialize<LevelCompletionUser>::fromJson(Value const& value) {
-    LevelCompletionUser out;
-    json::Reader r(value);
-    r("id", out.id)
-        ("username", out.username)
-        ("profile_picture", out.profilePicture)
-        ("discord_avatar_deco", out.discordAvatarDeco)
-        ("avatar_deco_id", out.avatarDecoID);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelCompletion> {
+    using T = gsv::model::LevelCompletion;
+    static constexpr auto value = glz::object(
+        "id", &T::id,
+        "attempts", &T::attempts,
+        "date", &T::date,
+        "source", &T::source,
+        "video", &T::video,
+        "user", &T::user
+    );
+};
 
-geode::Result<LevelCompletion> matjson::Serialize<LevelCompletion>::fromJson(Value const& value) {
-    LevelCompletion out;
-    json::Reader r(value);
-    r("id", out.id)
-        ("attempts", out.attempts)
-        ("date", out.date)
-        ("source", out.source)
-        ("video", out.video)
-        ("user", out.user);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelCompletionsPage> {
+    using T = gsv::model::LevelCompletionsPage;
+    static constexpr auto value = glz::object(
+        "total", &T::total,
+        "completions", &T::completions
+    );
+};
 
-geode::Result<LevelCompletionsPage> matjson::Serialize<LevelCompletionsPage>::fromJson(Value const& value) {
-    LevelCompletionsPage out;
-    json::Reader r(value);
-    r("total", out.total)
-        ("completions", out.completions);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelEnjoyment> {
+    using T = gsv::model::LevelEnjoyment;
+    static constexpr auto value = glz::object(
+        "average", &T::average,
+        "total", &T::total
+    );
+};
 
-geode::Result<LevelEnjoyment> matjson::Serialize<LevelEnjoyment>::fromJson(Value const& value) {
-    LevelEnjoyment out;
-    json::Reader r(value);
-    r("average", out.average)
-        ("total", out.total);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::LevelsEnjoyment> {
+    using T = gsv::model::LevelsEnjoyment;
+    static constexpr auto value = glz::object(
+        "enjoyment", &T::levels
+    );
+};
 
-geode::Result<LevelsEnjoyment> matjson::Serialize<LevelsEnjoyment>::fromJson(Value const& value) {
-    LevelsEnjoyment out;
-    json::Reader r(value);
-    r("enjoyment", out.levels);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::RandomLevel> {
+    using T = gsv::model::RandomLevel;
+    static constexpr auto value = glz::object(
+        "level_id", &T::levelID,
+        "level_name", &T::levelName,
+        "creator", &T::creator,
+        "song_ids", &T::songIDs,
+        "coins", &T::coins,
+        "coins_verified", &T::coinsVerified,
+        "video", &T::video,
+        "rating_date", &T::ratingDate,
+        "gamemode", &T::gamemode,
+        "rating", &T::rating,
+        "difficulty", &T::difficulty,
+        "difficulty_face", &T::difficultyFace,
+        "length", &T::length,
+        "game_version", &T::gameVersion,
+        "has_showcase", &T::hasShowcase,
+        "on_list", &T::onList,
+        "lists", &T::lists,
+        "two_player", &T::twoPlayer,
+        "exists", &T::exists,
+        "tags", &T::tags
+    );
+};
 
-geode::Result<RandomLevel> matjson::Serialize<RandomLevel>::fromJson(Value const& value) {
-    RandomLevel out;
-    json::Reader r(value);
-    r("level_id", out.levelID)
-        ("level_name", out.levelName)
-        ("creator", out.creator)
-        ("song_ids", out.songIDs)
-        ("coins", out.coins)
-        ("coins_verified", out.coinsVerified)
-        ("video", out.video)
-        ("rating_date", out.ratingDate)
-        ("gamemode", out.gamemode)
-        ("rating", out.rating)
-        ("difficulty", out.difficulty)
-        ("difficulty_face", out.difficultyFace)
-        ("length", out.length)
-        ("game_version", out.gameVersion)
-        ("has_showcase", out.hasShowcase)
-        ("on_list", out.onList)
-        ("lists", out.lists)
-        ("two_player", out.twoPlayer)
-        ("exists", out.exists)
-        ("tags", out.tags);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::RandomLevels> {
+    using T = gsv::model::RandomLevels;
+    static constexpr auto value = glz::object("levels", gsv::model::json::skipEmpty<&T::levels>());
+};
 
-geode::Result<RandomLevels> matjson::Serialize<RandomLevels>::fromJson(Value const& value) {
-    RandomLevels out;
-    std::vector<matjson::Value> raw;
-    json::Reader r(value);
-    r("levels", raw);
-    GEODE_UNWRAP(r.finish(0));
+template <>
+struct glz::meta<gsv::model::SheetTier> {
+    using T = gsv::model::SheetTier;
+    static constexpr auto value = glz::object(
+        "id", &T::id,
+        "name", &T::name,
+        "color", &T::color,
+        "game_difficulty", &T::gameDifficulty,
+        "projected_difficulty", &T::projectedDifficulty,
+        "relative_gddl_tier", &T::relativeGDDLTier
+    );
+};
 
-    for (size_t i = 0; i < raw.size(); i++) {
-        if (raw[i].isObject() && raw[i].size() == 0) continue;
-        RandomLevel level;
-        auto res = json::readValue(raw[i], level);
-        if (!res) return geode::Err(fmt::format("`levels`: [{}]: {}", i, res.unwrapErr()));
-        out.levels.push_back(std::move(level));
-    }
-    return geode::Ok(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::PlatDiffchartTier> {
+    using T = gsv::model::PlatDiffchartTier;
+    static constexpr auto value = glz::object(
+        "id", &T::id,
+        "name", &T::name,
+        "color", &T::color,
+        "gd_difficulty", &T::gdDifficulty,
+        "relative_sheet_tier", &T::relativeSheetTier
+    );
+};
 
-geode::Result<SheetTier> matjson::Serialize<SheetTier>::fromJson(Value const& value) {
-    SheetTier out;
-    json::Reader r(value);
-    r("id", out.id)
-        ("name", out.name)
-        ("color", out.color)
-        ("game_difficulty", out.gameDifficulty)
-        ("projected_difficulty", out.projectedDifficulty)
-        ("relative_gddl_tier", out.relativeGDDLTier);
-    return r.finish(std::move(out));
-}
+template <>
+struct glz::meta<gsv::model::SheetTiers> {
+    using T = gsv::model::SheetTiers;
+    static constexpr auto value = glz::object(
+        "sheet_tiers", &T::sheetTiers,
+        "plat_diffchart_tiers", &T::platDiffchartTiers
+    );
+};
 
-geode::Result<PlatDiffchartTier> matjson::Serialize<PlatDiffchartTier>::fromJson(Value const& value) {
-    PlatDiffchartTier out;
-    json::Reader r(value);
-    r("id", out.id)
-        ("name", out.name)
-        ("color", out.color)
-        ("gd_difficulty", out.gdDifficulty)
-        ("relative_sheet_tier", out.relativeSheetTier);
-    return r.finish(std::move(out));
-}
-
-geode::Result<SheetTiers> matjson::Serialize<SheetTiers>::fromJson(Value const& value) {
-    SheetTiers out;
-    json::Reader r(value);
-    r("sheet_tiers", out.sheetTiers)
-        ("plat_diffchart_tiers", out.platDiffchartTiers);
-    return r.finish(std::move(out));
-}
+GSV_JSON_IMPL(gsv::model::LevelsPage);
+GSV_JSON_IMPL(gsv::model::LevelsEnjoyment);
+GSV_JSON_IMPL(gsv::model::LevelDetail);
+GSV_JSON_IMPL(gsv::model::LevelCompletionsPage);
+GSV_JSON_IMPL(gsv::model::RandomLevels);
+GSV_JSON_IMPL(gsv::model::SheetTiers);
