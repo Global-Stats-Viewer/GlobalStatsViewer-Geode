@@ -23,6 +23,8 @@ bool StatsMenuOverall::init(srv::ProfileHeader const* profile, cocos2d::CCSize c
     return true;
 }
 
+void StatsMenuOverall::loadMode(LeaderboardSection section) {}
+
 StatsMenuOverall* StatsMenuOverall::create(srv::ProfileHeader const* profile, cocos2d::CCSize const& size) {
     auto ret = new StatsMenuOverall();
     if (ret->init(profile, size)) {

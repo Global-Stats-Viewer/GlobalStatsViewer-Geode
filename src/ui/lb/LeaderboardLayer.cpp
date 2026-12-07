@@ -91,6 +91,8 @@ bool LeaderboardLayer::init() {
         },
     };
 
+    m_tabs.reserve(tabs.size());
+
     for (auto& t : tabs) {
         auto spr = GeodeTabSprite::create(t.sprite, std::move(t.text), 100.0f);
         m_tabs[t.section] = spr;
