@@ -28,6 +28,8 @@ else()
     set(GSV_API_BASEURL "https://api.globalstatsviewer.com/v3" CACHE STRING "" FORCE)
 endif()
 
+target_compile_definitions(${PROJECT_NAME} PRIVATE GSV_API_BASEURL="${GSV_API_BASEURL}")
+
 set(CW_WEB_BASEURL "${GSV_API_BASEURL}" CACHE STRING "" FORCE)
 
 CPMAddPackage("gh:dankmeme01/cue#main")
