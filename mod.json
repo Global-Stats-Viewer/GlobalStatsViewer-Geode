@@ -40,6 +40,9 @@
                 "resources/gsv/btns/profilebuttons/*.png",
                 "resources/gsv/btns/socials/*.png"
             ],
+            "GSV_emojis": [
+                "resources/gsv/emojis/*.png"
+            ],
             "GSV_logos": [
                 "resources/gsv/projectLogos/*.png"
             ],

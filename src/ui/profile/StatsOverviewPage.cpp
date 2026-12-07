@@ -233,7 +233,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     statsTabMenu->updateLayout();
 
     auto linksMenu = createMenu(
-        { 115.0f, 45.0f },
+        { 115.0f, 40.0f },
         { 1.0f, 0.0f },
         Anchor::BottomRight,
         { -(PADDING_X / 2.0f), 10.0f }
@@ -280,7 +280,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     linksMenu->updateLayout();
 
     auto overviewRow = createMenu(
-        { paddedWidth, 20.0f },
+        { paddedWidth, 25.0f },
         { 0.5f, 1.0f },
         Anchor::Top,
         { 0.0f, -75.0f }
@@ -379,7 +379,7 @@ CCNode* StatsOverviewPage::createMenu(CCSize const& size, CCPoint const& anchorP
     auto menuLayout = cw::layout::createRow()
                           ->setMainAxisAlignment(MainAxisAlignment::Even)
                           ->setMainAxisScaling(AxisScaling::Scale)
-                          ->setCrossAxisScaling(AxisScaling::Scale)
+                          ->setCrossAxisScaling(AxisScaling::None)
                           ->setMinRelativeScale(0.475f);
 
     auto menu = CCNode::create();
@@ -438,8 +438,8 @@ std::optional<ZStringView> StatsNode::getSprite(FilterType type) {
         case FilterType::Diamonds: return "particle_51_001.png";
         case FilterType::TotalDemons: return "particle_60_001.png";
         case FilterType::Dailies: return "particle_226_001.png";
-        case FilterType::Weeklies: return "gj_weeklyCrown_001.png";
-        case FilterType::Gauntlets: return "island_demon_001.png";
+        case FilterType::Weeklies: return "weeklyEmoji.png"_spr;
+        case FilterType::Gauntlets: return "gauntletEmoji.png"_spr;
     };
 }
 
@@ -467,7 +467,8 @@ bool StatsNode::init(uint64_t amount, FilterType type, CCSize const& size) {
 
     addChildAtPosition(icon, Anchor::Right, { -1.75f, 0.0f });
 
-    auto label = Label::create(cw::fmtNum(amount), "bigFont.fnt");
+    // we need a better func for commas probably
+    auto label = Label::create(GameToolbox::pointsToString(amount), "bigFont.fnt");
     label->setAnchorPoint({ 0.0f, 0.5f });
     label->setLimitLabelWidth(getContentWidth() - icon->getScaledContentWidth() - 5.0f, 0.275f);
 
