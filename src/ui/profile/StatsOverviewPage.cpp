@@ -280,10 +280,10 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     linksMenu->updateLayout();
 
     auto overviewRow = createMenu(
-        { paddedWidth, 25.0f },
+        { paddedWidth, 18.75f },
         { 0.5f, 1.0f },
         Anchor::Top,
-        { 0.0f, -75.0f }
+        { 0.0f, -72.5f }
     );
     overviewRow->getParent()->setID("stats-overview-container");
     overviewRow->getLayout<SimpleAxisLayout>()->setGap(2.5f);
@@ -463,16 +463,24 @@ bool StatsNode::init(uint64_t amount, FilterType type, CCSize const& size) {
     auto icon = CCSprite::createWithSpriteFrameName(getSprite(type)->c_str());
     icon->setAnchorPoint({ 1.0f, 0.5f });
 
-    cue::rescaleToMatch(icon, getContentHeight() - 2.5f);
-
-    addChildAtPosition(icon, Anchor::Right, { -1.75f, 0.0f });
+    icon->setScale((getContentHeight() - 5.0f) / icon->getScaledContentHeight());
 
     // we need a better func for commas probably
     auto label = Label::create(GameToolbox::pointsToString(amount), "bigFont.fnt");
-    label->setAnchorPoint({ 0.0f, 0.5f });
     label->setLimitLabelWidth(getContentWidth() - icon->getScaledContentWidth() - 5.0f, 0.275f);
 
-    addChildAtPosition(label, Anchor::Left, { 1.75f, 0.0f });
+    auto node = CCNode::create();
+    node->setID("main-container");
+    node->setAnchorPoint({ 0.5f, 0.5f });
+    node->setContentSize(getContentSize() - 1.25f);
+    node->setLayout(cw::layout::createRow(2.5f));
+
+    addChildAtPosition(node, Anchor::Center);
+
+    node->addChild(label);
+    node->addChild(icon);
+
+    node->updateLayout();
 
     return true;
 }
