@@ -116,7 +116,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     m_mainLayer->addChildAtPosition(playerNode, Anchor::Top, { 0.0f, -37.5f });
 
-    auto playerIcon = createPlayerIconFromScore(score);
+    auto playerIcon = createPlayerIcon(score, header->icons);
 
     cue::rescaleToMatch(playerIcon, playerNode->getContentHeight() - 10.0f);
 
