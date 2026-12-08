@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Check live GSV API responses against the C++ type layout in api_manifest.json.
 
-Sends only GET requests, one at a time. Usage:
-    python3 tools/check_api.py [--base URL] [--only METHOD ...] [--strict] [--delay SECONDS]
+Sends only GET requests, one at a time. Endpoints marked "auth" need a logged-in user and are
+skipped unless --token is given. Usage:
+    python3 tools/check_api.py [--base URL] [--only METHOD ...] [--strict] [--delay SECONDS] [--token JWT]
 """
 
 import argparse
@@ -123,15 +124,16 @@ class Checker:
                 self.warnings.append(f"{path}.{key}: not in manifest type {spec}")
 
 
-def fetch(base, path_template, sample):
+def fetch(base, path_template, sample, token=None):
     path = path_template
     for key, val in sample.get("path", {}).items():
         path = path.replace("{" + key + "}", urllib.parse.quote(str(val), safe=""))
     url = base + path
     if sample.get("query"):
         url += "?" + urllib.parse.urlencode(sample["query"])
+    auth = ["-H", f"Authorization: Bearer {token}"] if token else []
     proc = subprocess.run(
-        ["curl", "-sS", "--max-time", "30", "-w", "\n%{http_code}", url],
+        ["curl", "-sS", "--max-time", "30", "-w", "\n%{http_code}", *auth, url],
         capture_output=True, text=True,
     )
     if proc.returncode != 0:
@@ -154,6 +156,7 @@ def main():
     parser.add_argument("--only", nargs="*", help="only check these C++ method names")
     parser.add_argument("--strict", action="store_true", help="treat unmapped fields and unknown enum values as failures")
     parser.add_argument("--delay", type=float, default=0.5, help="seconds between requests")
+    parser.add_argument("--token", help="JWT for endpoints that need a logged-in user (skipped without it)")
     args = parser.parse_args()
 
     manifest = json.loads(MANIFEST.read_text())
@@ -164,6 +167,8 @@ def main():
     for endpoint in manifest["endpoints"]:
         if args.only and endpoint["method"] not in args.only:
             continue
+        if endpoint.get("auth") and not args.token:
+            continue
         for sample in endpoint["samples"]:
             if not first:
                 time.sleep(args.delay)
@@ -171,7 +176,8 @@ def main():
             total += 1
 
             checker = Checker(manifest)
-            url, status, body = fetch(args.base.rstrip("/"), endpoint["path"], sample)
+            token = args.token if endpoint.get("auth") else None
+            url, status, body = fetch(args.base.rstrip("/"), endpoint["path"], sample, token)
             if status != 200:
                 checker.errors.append(f"HTTP {status}: {body[:200]}")
             else:
