@@ -138,13 +138,13 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     auto size = playerNode->getContentHeight() - 10.0f;
 
-    static constexpr auto COUNTRY_FALLBACK = "https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/xx.png";
+    static constexpr auto COUNTRY_FALLBACK = "https://globalstatsviewer.com/assets/flags/badges/xx.png";
 
     auto const createCountryBadge = [countryMenu, size](std::optional<Country> const& country) -> cw::WebSprite* {
         if (country.has_value()) {
             auto badge = cw::WebSprite::create({ size, size });
 
-            badge->load(fmt::format("https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/{}.png", string::toLower(country->isoAlpha2)), [badge, size](Result<ByteSpan> res) {
+            badge->load(fmt::format("https://globalstatsviewer.com/assets/flags/badges/{}.png", string::toLower(country->isoAlpha2)), [badge, size](Result<ByteSpan> res) {
                 if (res.isErr()) badge->load(COUNTRY_FALLBACK, [badge](auto) { badge->cancelLoad(); });
             });
 
@@ -171,7 +171,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     countryMenu->updateLayout();
 
     auto statsTabMenu = createMenu(
-        { paddedWidth - 125.0f, 40.0f },
+        { paddedWidth - 115.0f, 40.0f },
         {},
         Anchor::BottomLeft,
         { PADDING_X / 2.0f, 10.0f }
@@ -236,12 +236,11 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
             createSpr(tab.icon, false),
             createSpr(tab.icon, true),
             [this, type = tab.tab](Toggler* sender, bool toggled) {
-                sender->setEnabled(!toggled);
                 if (toggled) loadStatTab(type);
             }
         );
         btn->setID(std::move(tab.id));
-        btn->setScaleMultiplier(1.25f);
+        btn->setScaleMultiplier(1.125f);
 
         m_statTabs[tab.tab] = btn;
 
@@ -251,7 +250,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     statsTabMenu->updateLayout();
 
     auto linksMenu = createMenu(
-        { 115.0f, 40.0f },
+        { 105.0f, 40.0f },
         { 1.0f, 0.0f },
         Anchor::BottomRight,
         { -(PADDING_X / 2.0f), 10.0f }
@@ -290,7 +289,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
             std::move(linkBtn.callback)
         );
         btn->setID(std::move(linkBtn.id));
-        btn->setScaleMultiplier(1.25f);
+        btn->setScaleMultiplier(1.125f);
 
         linksMenu->addChild(btn);
     };
@@ -308,11 +307,17 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     m_overviewTask.spawn(
         srv::req::getProfileOverview(score->m_accountID),
-        [this](srv::APIResult<srv::ProfileOverview> res) {
+        [this, paddedWidth](srv::APIResult<srv::ProfileOverview> res) {
             if (res.isErr()) return log::error("{}", res.unwrapErr().detail[0].message);
 
-            auto const data = std::move(res).unwrap();
-            auto const& ov = data.overview;
+            m_profile = std::move(res).unwrap();
+            auto const& ov = m_profile.overview;
+
+            // TODO: this is just a test..!
+            auto test = StatsMenuOverall::create(&m_profile, m_tab, { paddedWidth, 110.0f });
+            test->setMode(m_tab);
+
+            m_mainLayer->addChildAtPosition(test, Anchor::Center, { 0.0f, -17.5f });
 
             struct OverviewCellData {
                 uint64_t amount;
@@ -434,6 +439,8 @@ void StatsOverviewPage::loadStatTab(ProfileTabs type) {
     for (auto& [section, toggler] : m_statTabs) {
         if (type != section) toggler->setToggled(false, true);
         if (type == section && !toggler->isToggled()) toggler->setToggled(true);
+
+        toggler->setEnabled(!toggler->isToggled());
     };
 }
 

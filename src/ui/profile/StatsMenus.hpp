@@ -6,7 +6,7 @@ namespace gsv {
     enum class LeaderboardSection : uint8_t;
 
     namespace srv {
-        struct ProfileHeader;
+        struct ProfileOverview;
     };
 };
 
@@ -31,14 +31,19 @@ namespace gsv::ui {
     };
 
     class StatsMenuOverall : public StatsMenuBase {
+    private:
+        srv::ProfileOverview const* m_profile;
+
+        CCNode* createScoreFrame(CCSize const& size, LeaderboardSection mode);
+
     protected:
         void setupOverall() override;
         void setupClassic() override;
         void setupPlat() override;
 
-        bool init(srv::ProfileHeader const* profile, LeaderboardSection mode, CCSize const& size);
+        bool init(srv::ProfileOverview const* profile, LeaderboardSection mode, CCSize const& size);
 
     public:
-        static StatsMenuOverall* create(srv::ProfileHeader const* profile, LeaderboardSection mode, CCSize const& size);
+        static StatsMenuOverall* create(srv::ProfileOverview const* profile, LeaderboardSection mode, CCSize const& size);
     };
 };

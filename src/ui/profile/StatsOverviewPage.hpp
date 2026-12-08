@@ -3,6 +3,7 @@
 #include "StatsMenus.hpp"
 
 #include <web/server.hpp>
+#include <web/Profile.hpp>
 
 #include <Geode/ui/Style.hpp>
 #include <Geode/ui/Toggler.hpp>
@@ -41,6 +42,8 @@ namespace gsv::ui {
 
     class StatsOverviewPage : public Popup {
     private:
+        srv::ProfileOverview m_profile;
+
         LeaderboardSection m_tab;
         ProfileTabs m_statTab;
 
