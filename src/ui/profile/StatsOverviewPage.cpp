@@ -210,6 +210,16 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
             "GSV_created.png"_spr,
             ProfileTabs::Created,
         },
+        StatsMenuTabData{
+            "compare-btn",
+            "GSV_compare.png"_spr,
+            ProfileTabs::Compare,
+        },
+        StatsMenuTabData{
+            "history-btn",
+            "GSV_history.png"_spr,
+            ProfileTabs::History,
+        },
     };
 
     auto const createSpr = [](ZStringView icon, bool on) {
@@ -225,7 +235,8 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
         auto btn = Toggler::create(
             createSpr(tab.icon, false),
             createSpr(tab.icon, true),
-            [this, type = tab.tab](auto, bool toggled) {
+            [this, type = tab.tab](Toggler* sender, bool toggled) {
+                sender->setEnabled(!toggled);
                 if (toggled) loadStatTab(type);
             }
         );
@@ -412,6 +423,7 @@ void StatsOverviewPage::loadTab(LeaderboardSection type) {
     m_tab = type;
 
     for (auto const& [section, spr] : m_tabs) spr->select(type == section);
+    // m_statMenus[m_statTab]->setMode(type);
 
     toggleOverviewCells(type);
 }
@@ -420,7 +432,7 @@ void StatsOverviewPage::loadStatTab(ProfileTabs type) {
     m_statTab = type;
 
     for (auto& [section, toggler] : m_statTabs) {
-        if (type != section) toggler->setToggled(false);
+        if (type != section) toggler->setToggled(false, true);
         if (type == section && !toggler->isToggled()) toggler->setToggled(true);
     };
 }

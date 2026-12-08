@@ -22,6 +22,7 @@ namespace gsv::ui {
         Opinions,
         Created,
         Compare,
+        History,
     };
 
     class StatsNode : public CCNode {
