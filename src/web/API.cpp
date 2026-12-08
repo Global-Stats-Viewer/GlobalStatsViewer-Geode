@@ -2,19 +2,139 @@
 
 #include <Geode/loader/Loader.hpp>
 #include <Geode/loader/Mod.hpp>
+#include <Geode/utils/async.hpp>
 #include <Geode/utils/general.hpp>
+#include <arc/sync/Latch.hpp>
 #include <fmt/format.h>
 #include <matjson.hpp>
 
 #include <algorithm>
 #include <cctype>
 #include <concepts>
+#include <mutex>
 #include <type_traits>
+#include <unordered_map>
 #include <utility>
 
 #ifndef GSV_API_BASEURL
 #define GSV_API_BASEURL "https://api.globalstatsviewer.com/v3"
 #endif
+
+namespace gsv::detail {
+    class ResponseCache {
+    public:
+        using Clock = std::chrono::steady_clock;
+
+        template <class T>
+        arc::Future<APIResult<T>> get(std::string key, std::chrono::seconds ttl, bool fresh, arc::Future<APIResult<T>> request) {
+            std::shared_ptr<Pending> pending;
+            {
+                std::lock_guard lock(m_mutex);
+                if (!fresh) {
+                    if (auto it = m_entries.find(key); it != m_entries.end()) {
+                        if (!it->second.expires || Clock::now() < *it->second.expires) {
+                            auto value = std::static_pointer_cast<APIResult<T> const>(it->second.value);
+                            co_return APIResult<T>(*value);
+                        }
+                        m_entries.erase(it);
+                    }
+                    if (auto it = m_pending.find(key); it != m_pending.end()) pending = it->second;
+                }
+                if (!pending) {
+                    pending = std::make_shared<Pending>();
+                    m_pending[key] = pending;
+                    (void)geode::async::spawn(this->run<T>(key, ttl, pending, std::move(request)));
+                }
+            }
+
+            co_await pending->latch.wait();
+            co_return APIResult<T>(*std::static_pointer_cast<APIResult<T> const>(pending->result));
+        }
+
+        void invalidate(std::vector<std::string_view> const& prefixes) {
+            std::lock_guard lock(m_mutex);
+            auto matches = [&](std::string const& key) {
+                return std::ranges::any_of(prefixes, [&](std::string_view prefix) { return keyPath(key).starts_with(prefix); });
+            };
+            std::erase_if(m_entries, [&](auto const& kv) { return matches(kv.first); });
+            std::erase_if(m_pending, [&](auto const& kv) { return matches(kv.first); });
+        }
+
+        void clear() {
+            std::lock_guard lock(m_mutex);
+            m_entries.clear();
+            m_pending.clear();
+        }
+
+        static std::string makeKey(std::string_view path, geode::utils::web::WebRequest const& req) {
+            std::vector<std::pair<std::string, std::string>> params(req.getUrlParams().begin(), req.getUrlParams().end());
+            std::ranges::sort(params);
+
+            std::string key(req.getHeaders().contains("Authorization") ? "A" : "-");
+            key += path;
+            for (auto const& [name, value] : params) {
+                key += '\x1f';
+                key += name;
+                key += '=';
+                key += value;
+            }
+            return key;
+        }
+
+    private:
+        static constexpr size_t kMaxEntries = 256;
+
+        struct Pending {
+            arc::Latch latch{1};
+            std::shared_ptr<void const> result;
+        };
+
+        struct Entry {
+            std::shared_ptr<void const> value;
+            std::optional<Clock::time_point> expires;
+            uint64_t seq = 0;
+        };
+
+        std::mutex m_mutex;
+        std::unordered_map<std::string, Entry> m_entries;
+        std::unordered_map<std::string, std::shared_ptr<Pending>> m_pending;
+        uint64_t m_seq = 0;
+
+        static std::string_view keyPath(std::string_view key) {
+            return key.substr(1);
+        }
+
+        template <class T>
+        arc::Future<void> run(
+            std::string key, std::chrono::seconds ttl, std::shared_ptr<Pending> pending, arc::Future<APIResult<T>> request
+        ) {
+            auto result = std::make_shared<APIResult<T> const>(co_await std::move(request));
+            {
+                std::lock_guard lock(m_mutex);
+                if (auto it = m_pending.find(key); it != m_pending.end() && it->second == pending) {
+                    m_pending.erase(it);
+                    if (result->isOk()) this->store(std::move(key), result, ttl);
+                }
+            }
+            pending->result = std::move(result);
+            pending->latch.countDown();
+        }
+
+        void store(std::string key, std::shared_ptr<void const> value, std::chrono::seconds ttl) {
+            if (m_entries.size() >= kMaxEntries && !m_entries.contains(key)) {
+                auto now = Clock::now();
+                std::erase_if(m_entries, [&](auto const& kv) { return kv.second.expires && now >= *kv.second.expires; });
+                if (m_entries.size() >= kMaxEntries) {
+                    m_entries.erase(std::ranges::min_element(m_entries, {}, [](auto const& kv) { return kv.second.seq; }));
+                }
+            }
+
+            std::optional<Clock::time_point> expires;
+            if (ttl != std::chrono::seconds::max()) expires = Clock::now() + ttl;
+            m_entries[std::move(key)] = Entry{std::move(value), expires, ++m_seq};
+        }
+    };
+}
 
 using namespace gsv;
 using namespace gsv::model;
@@ -139,6 +259,43 @@ namespace {
         co_return parseResponse<T>(co_await req.get(std::move(url)));
     }
 
+    using TTL = std::optional<std::chrono::seconds>;
+
+    constexpr TTL kNoCache = std::nullopt;
+    constexpr TTL kShortTTL = std::chrono::minutes(1);
+    constexpr TTL kDefaultTTL = std::chrono::minutes(5);
+    constexpr TTL kLongTTL = std::chrono::minutes(30);
+    constexpr TTL kSessionTTL = std::chrono::seconds::max();
+
+    enum InvalidateGroup : uint8_t {
+        InvalidateAccount = 1 << 0,
+        InvalidateProfiles = 1 << 1,
+        InvalidateLeaderboard = 1 << 2,
+        InvalidateLevels = 1 << 3,
+        InvalidateUserData = InvalidateAccount | InvalidateProfiles | InvalidateLeaderboard | InvalidateLevels,
+    };
+
+    void invalidateGroups(detail::ResponseCache& cache, uint8_t groups) {
+        std::vector<std::string_view> prefixes;
+        if (groups & InvalidateAccount) {
+            prefixes.insert(prefixes.end(), {
+                "/identify", "/getlinkedaccounts", "/getprivateprofile", "/getoverview", "/getmanagedata",
+                "/getprivatecompletions", "/getplayerranks", "/getachievements", "/discordqualifyingroles",
+            });
+        }
+        if (groups & InvalidateProfiles) prefixes.insert(prefixes.end(), {"/profile/", "/gd/u/"});
+        if (groups & InvalidateLeaderboard) prefixes.insert(prefixes.end(), {"/leaderboard", "/quicksearch"});
+        if (groups & InvalidateLevels) prefixes.push_back("/levels");
+        cache.invalidate(prefixes);
+    }
+
+    template <class T>
+    arc::Future<APIResult<T>> invalidateAfter(arc::Future<APIResult<T>> request, detail::ResponseCache& cache, uint8_t groups) {
+        auto result = co_await std::move(request);
+        invalidateGroups(cache, groups);
+        co_return result;
+    }
+
     std::string encodePathSegment(std::string_view str) {
         std::string out;
         out.reserve(str.size());
@@ -229,14 +386,18 @@ API& API::get() {
     return instance;
 }
 
-API::API() : m_baseURL(GSV_API_BASEURL) {}
+API::API() : m_baseURL(GSV_API_BASEURL), m_cache(std::make_unique<detail::ResponseCache>()) {}
+
+API::~API() = default;
 
 void API::setToken(std::string token) {
     m_token = std::move(token);
+    m_cache->clear();
 }
 
 void API::clearToken() {
     m_token.reset();
+    m_cache->clear();
 }
 
 bool API::hasToken() const noexcept {
@@ -274,58 +435,64 @@ std::optional<APIError> API::authError(Auth auth) const {
 }
 
 template <class T>
-arc::Future<APIResult<T>> API::get(std::string path, web::WebRequest req, Auth auth) const {
-    return fetch<T>(this->url(path), std::move(req), this->authError(auth));
+arc::Future<APIResult<T>> API::get(std::string path, web::WebRequest req, Auth auth, std::optional<std::chrono::seconds> ttl, bool fresh) const {
+    auto early = this->authError(auth);
+    if (early || !ttl) return fetch<T>(this->url(path), std::move(req), std::move(early));
+
+    auto key = detail::ResponseCache::makeKey(path, req);
+    return m_cache->get<T>(std::move(key), *ttl, fresh, fetch<T>(this->url(path), std::move(req), std::nullopt));
 }
 
 template <class T>
-arc::Future<APIResult<T>> API::post(std::string path, web::WebRequest req, Auth auth) const {
-    return fetch<T>(this->url(path), std::move(req), this->authError(auth), true);
+arc::Future<APIResult<T>> API::post(std::string path, web::WebRequest req, Auth auth, uint8_t invalidates) const {
+    auto request = fetch<T>(this->url(path), std::move(req), this->authError(auth), true);
+    if (!invalidates) return request;
+    return invalidateAfter<T>(std::move(request), *m_cache, invalidates);
 }
 
 template <class T, class Body>
-arc::Future<APIResult<T>> API::postJSON(std::string path, Body const& body, Auth auth) const {
+arc::Future<APIResult<T>> API::postJSON(std::string path, Body const& body, Auth auth, uint8_t invalidates) const {
     auto req = this->request(auth);
     req.header("Content-Type", "application/json");
     req.bodyString(json::dump(body));
-    return this->post<T>(std::move(path), std::move(req), auth);
+    return this->post<T>(std::move(path), std::move(req), auth, invalidates);
 }
 
-arc::Future<APIResult<std::vector<BadgeInfo>>> API::getBadges() {
-    return this->get<std::vector<BadgeInfo>>("/getbadges", this->request());
+arc::Future<APIResult<std::vector<BadgeInfo>>> API::getBadges(bool fresh) {
+    return this->get<std::vector<BadgeInfo>>("/getbadges", this->request(), Auth::None, kSessionTTL, fresh);
 }
 
-arc::Future<APIResult<GDWelcome>> API::getGDWelcome() {
-    return this->get<GDWelcome>("/gd/u/", this->request());
+arc::Future<APIResult<GDWelcome>> API::getGDWelcome(bool fresh) {
+    return this->get<GDWelcome>("/gd/u/", this->request(), Auth::None, kLongTTL, fresh);
 }
 
-arc::Future<APIResult<GDUser>> API::getGDUser(std::string search, GDSearchType type) {
+arc::Future<APIResult<GDUser>> API::getGDUser(std::string search, GDSearchType type, bool fresh) {
     auto req = this->request();
     req.param("search_type", std::string(toString(type)));
-    return this->get<GDUser>(fmt::format("/gd/u/{}", encodePathSegment(search)), std::move(req));
+    return this->get<GDUser>(fmt::format("/gd/u/{}", encodePathSegment(search)), std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<std::vector<Country>>> API::getCountries() {
-    return this->get<std::vector<Country>>("/getcountries", this->request());
+arc::Future<APIResult<std::vector<Country>>> API::getCountries(bool fresh) {
+    return this->get<std::vector<Country>>("/getcountries", this->request(), Auth::None, kSessionTTL, fresh);
 }
 
-arc::Future<APIResult<std::vector<IntermediateRegion>>> API::getIntermediateRegions() {
-    return this->get<std::vector<IntermediateRegion>>("/getintregions", this->request());
+arc::Future<APIResult<std::vector<IntermediateRegion>>> API::getIntermediateRegions(bool fresh) {
+    return this->get<std::vector<IntermediateRegion>>("/getintregions", this->request(), Auth::None, kSessionTTL, fresh);
 }
 
-arc::Future<APIResult<std::vector<Region>>> API::getRegions() {
-    return this->get<std::vector<Region>>("/getregions", this->request());
+arc::Future<APIResult<std::vector<Region>>> API::getRegions(bool fresh) {
+    return this->get<std::vector<Region>>("/getregions", this->request(), Auth::None, kSessionTTL, fresh);
 }
 
-arc::Future<APIResult<std::vector<Subdivision>>> API::getSubdivisions() {
-    return this->get<std::vector<Subdivision>>("/getsubdivisions", this->request());
+arc::Future<APIResult<std::vector<Subdivision>>> API::getSubdivisions(bool fresh) {
+    return this->get<std::vector<Subdivision>>("/getsubdivisions", this->request(), Auth::None, kSessionTTL, fresh);
 }
 
-arc::Future<APIResult<std::vector<Subregion>>> API::getSubregions() {
-    return this->get<std::vector<Subregion>>("/getsubregions", this->request());
+arc::Future<APIResult<std::vector<Subregion>>> API::getSubregions(bool fresh) {
+    return this->get<std::vector<Subregion>>("/getsubregions", this->request(), Auth::None, kSessionTTL, fresh);
 }
 
-arc::Future<APIResult<LevelsPage>> API::getLevels(LevelsQuery const& query) {
+arc::Future<APIResult<LevelsPage>> API::getLevels(LevelsQuery const& query, bool fresh) {
     auto req = this->request(Auth::Optional);
 
     param(req, "search", query.search);
@@ -366,26 +533,26 @@ arc::Future<APIResult<LevelsPage>> API::getLevels(LevelsQuery const& query) {
     param(req, "limit", query.limit);
     param(req, "offset", query.offset);
 
-    return this->get<LevelsPage>("/levels", std::move(req), Auth::Optional);
+    return this->get<LevelsPage>("/levels", std::move(req), Auth::Optional, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<LevelsEnjoyment>> API::getLevelsEnjoyment(std::vector<int64_t> const& levelIDs) {
+arc::Future<APIResult<LevelsEnjoyment>> API::getLevelsEnjoyment(std::vector<int64_t> const& levelIDs, bool fresh) {
     auto req = this->request();
     param(req, "level_ids", levelIDs);
-    return this->get<LevelsEnjoyment>("/levels/enjoyment", std::move(req));
+    return this->get<LevelsEnjoyment>("/levels/enjoyment", std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<LevelDetail>> API::getLevel(int64_t levelID) {
-    return this->get<LevelDetail>(fmt::format("/levels/{}", levelID), this->request());
+arc::Future<APIResult<LevelDetail>> API::getLevel(int64_t levelID, bool fresh) {
+    return this->get<LevelDetail>(fmt::format("/levels/{}", levelID), this->request(), Auth::None, kDefaultTTL, fresh);
 }
 
 arc::Future<APIResult<LevelCompletionsPage>> API::getLevelCompletions(
-    int64_t levelID, std::optional<uint32_t> limit, std::optional<uint32_t> offset
+    int64_t levelID, std::optional<uint32_t> limit, std::optional<uint32_t> offset, bool fresh
 ) {
     auto req = this->request();
     param(req, "limit", limit);
     param(req, "offset", offset);
-    return this->get<LevelCompletionsPage>(fmt::format("/levels/{}/completions", levelID), std::move(req));
+    return this->get<LevelCompletionsPage>(fmt::format("/levels/{}/completions", levelID), std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
 arc::Future<APIResult<RandomLevels>> API::getRandomLevels(RandomLevelQuery const& query) {
@@ -401,18 +568,18 @@ arc::Future<APIResult<RandomLevels>> API::getRandomLevels(RandomLevelQuery const
     enumParam(req, "difficulty_max", query.difficultyMax);
     param(req, "gddl_min", query.gddlMin);
     param(req, "gddl_max", query.gddlMax);
-    return this->get<RandomLevels>("/randomlevel", std::move(req));
+    return this->get<RandomLevels>("/randomlevel", std::move(req), Auth::None, kNoCache, false);
 }
 
-arc::Future<APIResult<SheetTiers>> API::getSheetTiers() {
-    return this->get<SheetTiers>("/getsheettiers", this->request());
+arc::Future<APIResult<SheetTiers>> API::getSheetTiers(bool fresh) {
+    return this->get<SheetTiers>("/getsheettiers", this->request(), Auth::None, kSessionTTL, fresh);
 }
 
-arc::Future<APIResult<Thresholds>> API::getThresholds() {
-    return this->get<Thresholds>("/getthresholds", this->request());
+arc::Future<APIResult<Thresholds>> API::getThresholds(bool fresh) {
+    return this->get<Thresholds>("/getthresholds", this->request(), Auth::None, kSessionTTL, fresh);
 }
 
-arc::Future<APIResult<LeaderboardPage>> API::getLeaderboard(LeaderboardQuery const& query) {
+arc::Future<APIResult<LeaderboardPage>> API::getLeaderboard(LeaderboardQuery const& query, bool fresh) {
     auto req = this->request();
     req.param("section", enumNum(query.section));
     req.param("leaderboard_ids", join(query.stats, "_", enumNum<model::LeaderboardStat>));
@@ -423,40 +590,40 @@ arc::Future<APIResult<LeaderboardPage>> API::getLeaderboard(LeaderboardQuery con
     req.param("per_page", query.perPage);
     req.param("page", std::max<uint32_t>(query.page, 1));
     if (!query.search.empty()) req.param("search", query.search);
-    return this->get<LeaderboardPage>("/leaderboard", std::move(req));
+    return this->get<LeaderboardPage>("/leaderboard", std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<DiscordRoles>> API::getDiscordRoles() {
-    return this->get<DiscordRoles>("/discordroles", this->request());
+arc::Future<APIResult<DiscordRoles>> API::getDiscordRoles(bool fresh) {
+    return this->get<DiscordRoles>("/discordroles", this->request(), Auth::None, kSessionTTL, fresh);
 }
 
-arc::Future<APIResult<FeaturedAchievements>> API::getFeaturedAchievements(std::optional<uint32_t> limit) {
+arc::Future<APIResult<FeaturedAchievements>> API::getFeaturedAchievements(std::optional<uint32_t> limit, bool fresh) {
     auto req = this->request();
     param(req, "limit", limit);
-    return this->get<FeaturedAchievements>("/getfeaturedachievements", std::move(req));
+    return this->get<FeaturedAchievements>("/getfeaturedachievements", std::move(req), Auth::None, kLongTTL, fresh);
 }
 
-arc::Future<APIResult<ProfileHeader>> API::getProfileHeader(ProfileID const& id) {
+arc::Future<APIResult<ProfileHeader>> API::getProfileHeader(ProfileID const& id, bool fresh) {
     auto req = this->request();
     idParam(req, id);
-    return this->get<ProfileHeader>(profilePath(id, "header"), std::move(req));
+    return this->get<ProfileHeader>(profilePath(id, "header"), std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<ProfileOverview>> API::getProfileOverview(ProfileID const& id) {
+arc::Future<APIResult<ProfileOverview>> API::getProfileOverview(ProfileID const& id, bool fresh) {
     auto req = this->request();
     idParam(req, id);
-    return this->get<ProfileOverview>(profilePath(id, "overview"), std::move(req));
+    return this->get<ProfileOverview>(profilePath(id, "overview"), std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<ProfileCompletionsSummary>> API::getProfileCompletionsSummary(ProfileID const& id, GamemodeFilter gamemode) {
+arc::Future<APIResult<ProfileCompletionsSummary>> API::getProfileCompletionsSummary(ProfileID const& id, GamemodeFilter gamemode, bool fresh) {
     auto req = this->request();
     idParam(req, id);
     req.param("gamemode", gamemodeStr(gamemode));
     req.param("section", "summary");
-    return this->get<ProfileCompletionsSummary>(profilePath(id, "completions"), std::move(req));
+    return this->get<ProfileCompletionsSummary>(profilePath(id, "completions"), std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<ProfileCompletionsPage>> API::getProfileCompletions(ProfileID const& id, ProfileCompletionsQuery const& query) {
+arc::Future<APIResult<ProfileCompletionsPage>> API::getProfileCompletions(ProfileID const& id, ProfileCompletionsQuery const& query, bool fresh) {
     auto req = this->request();
     idParam(req, id);
     req.param("gamemode", gamemodeStr(query.gamemode));
@@ -464,18 +631,18 @@ arc::Future<APIResult<ProfileCompletionsPage>> API::getProfileCompletions(Profil
     req.param("page", std::max<uint32_t>(query.page, 1));
     enumParam(req, "difficulty", query.difficulty);
     param(req, "search", query.search);
-    return this->get<ProfileCompletionsPage>(profilePath(id, "completions"), std::move(req));
+    return this->get<ProfileCompletionsPage>(profilePath(id, "completions"), std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<ProfileCreatedSummary>> API::getProfileCreatedSummary(ProfileID const& id, GamemodeFilter gamemode) {
+arc::Future<APIResult<ProfileCreatedSummary>> API::getProfileCreatedSummary(ProfileID const& id, GamemodeFilter gamemode, bool fresh) {
     auto req = this->request();
     idParam(req, id);
     req.param("gamemode", gamemodeStr(gamemode));
     req.param("section", "summary");
-    return this->get<ProfileCreatedSummary>(profilePath(id, "created"), std::move(req));
+    return this->get<ProfileCreatedSummary>(profilePath(id, "created"), std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<ProfileCreatedLevels>> API::getProfileCreatedLevels(ProfileID const& id, ProfileCreatedQuery const& query) {
+arc::Future<APIResult<ProfileCreatedLevels>> API::getProfileCreatedLevels(ProfileID const& id, ProfileCreatedQuery const& query, bool fresh) {
     auto req = this->request();
     idParam(req, id);
     req.param("gamemode", gamemodeStr(query.gamemode));
@@ -483,18 +650,18 @@ arc::Future<APIResult<ProfileCreatedLevels>> API::getProfileCreatedLevels(Profil
     enumParam(req, "difficulty", query.difficulty);
     enumParam(req, "rating", query.rating);
     param(req, "search", query.search);
-    return this->get<ProfileCreatedLevels>(profilePath(id, "created"), std::move(req));
+    return this->get<ProfileCreatedLevels>(profilePath(id, "created"), std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<ProfileComparison>> API::getProfileComparison(ProfileID const& id, std::string opponent, GamemodeFilter gamemode) {
+arc::Future<APIResult<ProfileComparison>> API::getProfileComparison(ProfileID const& id, std::string opponent, GamemodeFilter gamemode, bool fresh) {
     auto req = this->request();
     idParam(req, id);
     req.param("opponent", std::move(opponent));
     req.param("gamemode", gamemodeStr(gamemode));
-    return this->get<ProfileComparison>(profilePath(id, "compare"), std::move(req));
+    return this->get<ProfileComparison>(profilePath(id, "compare"), std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<ProfileOpinionsPage>> API::getProfileOpinions(ProfileID const& id, ProfileOpinionsQuery const& query) {
+arc::Future<APIResult<ProfileOpinionsPage>> API::getProfileOpinions(ProfileID const& id, ProfileOpinionsQuery const& query, bool fresh) {
     auto req = this->request();
     idParam(req, id);
     req.param("gamemode", query.gamemode == Gamemode::Platformer ? "platformer" : "classic");
@@ -502,138 +669,138 @@ arc::Future<APIResult<ProfileOpinionsPage>> API::getProfileOpinions(ProfileID co
     req.param("page", std::max<uint32_t>(query.page, 1));
     enumParam(req, "difficulty", query.difficulty);
     param(req, "search", query.search);
-    return this->get<ProfileOpinionsPage>(profilePath(id, "opinions"), std::move(req));
+    return this->get<ProfileOpinionsPage>(profilePath(id, "opinions"), std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<ProfileHistory>> API::getProfileHistory(ProfileID const& id, ProfileHistoryQuery const& query) {
+arc::Future<APIResult<ProfileHistory>> API::getProfileHistory(ProfileID const& id, ProfileHistoryQuery const& query, bool fresh) {
     auto req = this->request();
     idParam(req, id);
     if (!query.stats.empty()) req.param("stats", join(query.stats, ",", [](auto const& s) { return s; }));
     param(req, "from", query.from);
     param(req, "to", query.to);
-    return this->get<ProfileHistory>(profilePath(id, "history"), std::move(req));
+    return this->get<ProfileHistory>(profilePath(id, "history"), std::move(req), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<std::vector<QuickSearchPlayer>>> API::quickSearch(std::string search, bool registeredOnly, std::optional<int64_t> excludeID) {
+arc::Future<APIResult<std::vector<QuickSearchPlayer>>> API::quickSearch(std::string search, bool registeredOnly, std::optional<int64_t> excludeID, bool fresh) {
     auto req = this->request();
     req.param("search", std::move(search));
     req.param("exclusive", std::string(boolStr(registeredOnly)));
     param(req, "exclude_id", excludeID);
-    return this->get<std::vector<QuickSearchPlayer>>("/quicksearch", std::move(req));
+    return this->get<std::vector<QuickSearchPlayer>>("/quicksearch", std::move(req), Auth::None, kShortTTL, fresh);
 }
 
-arc::Future<APIResult<WebsiteStats>> API::getWebsiteStats() {
-    return this->get<WebsiteStats>("/websitestats", this->request());
+arc::Future<APIResult<WebsiteStats>> API::getWebsiteStats(bool fresh) {
+    return this->get<WebsiteStats>("/websitestats", this->request(), Auth::None, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<Supporters>> API::getSupporters() {
-    return this->get<Supporters>("/getsupporters", this->request());
+arc::Future<APIResult<Supporters>> API::getSupporters(bool fresh) {
+    return this->get<Supporters>("/getsupporters", this->request(), Auth::None, kLongTTL, fresh);
 }
 
-arc::Future<APIResult<std::vector<StaffMember>>> API::getStaff() {
-    return this->get<std::vector<StaffMember>>("/getstaff", this->request());
+arc::Future<APIResult<std::vector<StaffMember>>> API::getStaff(bool fresh) {
+    return this->get<std::vector<StaffMember>>("/getstaff", this->request(), Auth::None, kSessionTTL, fresh);
 }
 
-arc::Future<APIResult<DailyLevel>> API::getDailyLevel() {
-    return this->get<DailyLevel>("/dailylevel", this->request());
+arc::Future<APIResult<DailyLevel>> API::getDailyLevel(bool fresh) {
+    return this->get<DailyLevel>("/dailylevel", this->request(), Auth::None, kLongTTL, fresh);
 }
 
 arc::Future<APIResult<UserSearchPage>> API::searchUsers(UserSearchRequest const& request) {
-    return this->postJSON<UserSearchPage>("/searchuser", request);
+    return this->postJSON<UserSearchPage>("/searchuser", request, Auth::None, 0);
 }
 
-arc::Future<APIResult<AccountInfo>> API::identify() {
-    return this->get<AccountInfo>("/identify", this->request(Auth::Required), Auth::Required);
+arc::Future<APIResult<AccountInfo>> API::identify(bool fresh) {
+    return this->get<AccountInfo>("/identify", this->request(Auth::Required), Auth::Required, kDefaultTTL, fresh);
 }
 
 arc::Future<APIResult<PermissionLevelResult>> API::getPermissionLevel() {
-    return this->post<PermissionLevelResult>("/getpermissionlvl", this->request(Auth::Required), Auth::Required);
+    return this->post<PermissionLevelResult>("/getpermissionlvl", this->request(Auth::Required), Auth::Required, 0);
 }
 
-arc::Future<APIResult<LinkedAccounts>> API::getLinkedAccounts() {
-    return this->get<LinkedAccounts>("/getlinkedaccounts", this->request(Auth::Required), Auth::Required);
+arc::Future<APIResult<LinkedAccounts>> API::getLinkedAccounts(bool fresh) {
+    return this->get<LinkedAccounts>("/getlinkedaccounts", this->request(Auth::Required), Auth::Required, kDefaultTTL, fresh);
 }
 
 arc::Future<APIResult<LinkResult>> API::linkGD() {
-    return this->get<LinkResult>("/linkgd", this->request(Auth::Required), Auth::Required);
+    return invalidateAfter<LinkResult>(this->get<LinkResult>("/linkgd", this->request(Auth::Required), Auth::Required, kNoCache, false), *m_cache, InvalidateUserData);
 }
 
 arc::Future<APIResult<LinkResult>> API::linkAREDL() {
-    return this->get<LinkResult>("/aredl", this->request(Auth::Required), Auth::Required);
+    return invalidateAfter<LinkResult>(this->get<LinkResult>("/aredl", this->request(Auth::Required), Auth::Required, kNoCache, false), *m_cache, InvalidateUserData);
 }
 
 arc::Future<APIResult<LinkResult>> API::linkPointercrate() {
-    return this->get<LinkResult>("/pointercrate", this->request(Auth::Required), Auth::Required);
+    return invalidateAfter<LinkResult>(this->get<LinkResult>("/pointercrate", this->request(Auth::Required), Auth::Required, kNoCache, false), *m_cache, InvalidateUserData);
 }
 
 arc::Future<APIResult<LinkResult>> API::linkPemonlist() {
-    return this->get<LinkResult>("/pemonlist", this->request(Auth::Required), Auth::Required);
+    return invalidateAfter<LinkResult>(this->get<LinkResult>("/pemonlist", this->request(Auth::Required), Auth::Required, kNoCache, false), *m_cache, InvalidateUserData);
 }
 
 arc::Future<APIResult<MessageResponse>> API::unlinkAccount(LinkSource link) {
-    return this->postJSON<MessageResponse>("/unlinkaccount", UnlinkRequest{link}, Auth::Required);
+    return this->postJSON<MessageResponse>("/unlinkaccount", UnlinkRequest{link}, Auth::Required, InvalidateUserData);
 }
 
-arc::Future<APIResult<PrivateProfile>> API::getPrivateProfile() {
-    return this->get<PrivateProfile>("/getprivateprofile", this->request(Auth::Required), Auth::Required);
+arc::Future<APIResult<PrivateProfile>> API::getPrivateProfile(bool fresh) {
+    return this->get<PrivateProfile>("/getprivateprofile", this->request(Auth::Required), Auth::Required, kDefaultTTL, fresh);
 }
 
 arc::Future<APIResult<ProfileUpdateResult>> API::updateProfile(UpdateProfileRequest const& request) {
-    return this->postJSON<ProfileUpdateResult>("/updateprofile", request, Auth::Required);
+    return this->postJSON<ProfileUpdateResult>("/updateprofile", request, Auth::Required, InvalidateUserData);
 }
 
 arc::Future<APIResult<ActionResult>> API::updateSettings(UserSettings const& settings) {
-    return this->postJSON<ActionResult>("/updatesettings", UpdateSettingsRequest{settings}, Auth::Required);
+    return this->postJSON<ActionResult>("/updatesettings", UpdateSettingsRequest{settings}, Auth::Required, InvalidateUserData);
 }
 
 arc::Future<APIResult<RefreshResult>> API::refreshAccount() {
-    return this->post<RefreshResult>("/refreshaccount", this->request(Auth::Required), Auth::Required);
+    return this->post<RefreshResult>("/refreshaccount", this->request(Auth::Required), Auth::Required, InvalidateUserData);
 }
 
-arc::Future<APIResult<CompletionsOverview>> API::getCompletionsOverview() {
-    return this->get<CompletionsOverview>("/getoverview", this->request(Auth::Required), Auth::Required);
+arc::Future<APIResult<CompletionsOverview>> API::getCompletionsOverview(bool fresh) {
+    return this->get<CompletionsOverview>("/getoverview", this->request(Auth::Required), Auth::Required, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<ManageData>> API::getManageData() {
-    return this->get<ManageData>("/getmanagedata", this->request(Auth::Required), Auth::Required);
+arc::Future<APIResult<ManageData>> API::getManageData(bool fresh) {
+    return this->get<ManageData>("/getmanagedata", this->request(Auth::Required), Auth::Required, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<PrivateCompletions>> API::getPrivateCompletions() {
-    return this->get<PrivateCompletions>("/getprivatecompletions", this->request(Auth::Required), Auth::Required);
+arc::Future<APIResult<PrivateCompletions>> API::getPrivateCompletions(bool fresh) {
+    return this->get<PrivateCompletions>("/getprivatecompletions", this->request(Auth::Required), Auth::Required, kDefaultTTL, fresh);
 }
 
 arc::Future<APIResult<UpdateCompletionsResult>> API::updateCompletions(std::vector<CompletionUpdate> completions) {
-    return this->postJSON<UpdateCompletionsResult>("/updatecompletions", UpdateCompletionsRequest{std::move(completions)}, Auth::Required);
+    return this->postJSON<UpdateCompletionsResult>("/updatecompletions", UpdateCompletionsRequest{std::move(completions)}, Auth::Required, InvalidateUserData);
 }
 
 arc::Future<APIResult<ActionResult>> API::updateCustomPositions(UpdateCustomPositionsRequest const& request) {
-    return this->postJSON<ActionResult>("/updatecustompositions", request, Auth::Required);
+    return this->postJSON<ActionResult>("/updatecustompositions", request, Auth::Required, InvalidateAccount | InvalidateProfiles);
 }
 
 arc::Future<APIResult<ActionResult>> API::updateDiffOpinions(UpdateDiffOpinionsRequest const& request) {
-    return this->postJSON<ActionResult>("/updatediffopinions", request, Auth::Required);
+    return this->postJSON<ActionResult>("/updatediffopinions", request, Auth::Required, InvalidateUserData);
 }
 
 arc::Future<APIResult<StatusMessage>> API::updateCompletionValid(int64_t completionID, bool valid) {
-    return this->postJSON<StatusMessage>("/updatecompletionvalid", UpdateCompletionValidRequest{completionID, valid}, Auth::Required);
+    return this->postJSON<StatusMessage>("/updatecompletionvalid", UpdateCompletionValidRequest{completionID, valid}, Auth::Required, InvalidateUserData);
 }
 
 arc::Future<APIResult<ImportCompletionsResult>> API::importCompletions(ImportCompletionsRequest const& request) {
-    return this->postJSON<ImportCompletionsResult>("/importcompletions", request, Auth::Required);
+    return this->postJSON<ImportCompletionsResult>("/importcompletions", request, Auth::Required, InvalidateUserData);
 }
 
 arc::Future<APIResult<BinaryFile>> API::downloadSpreadsheet(SpreadsheetRequest const& request) {
-    return this->postJSON<BinaryFile>("/downloadspreadsheet", request, Auth::Required);
+    return this->postJSON<BinaryFile>("/downloadspreadsheet", request, Auth::Required, 0);
 }
 
-arc::Future<APIResult<PlayerRanks>> API::getPlayerRanks() {
-    return this->get<PlayerRanks>("/getplayerranks", this->request(Auth::Required), Auth::Required);
+arc::Future<APIResult<PlayerRanks>> API::getPlayerRanks(bool fresh) {
+    return this->get<PlayerRanks>("/getplayerranks", this->request(Auth::Required), Auth::Required, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<PlayerAchievements>> API::getAchievements() {
-    return this->get<PlayerAchievements>("/getachievements", this->request(Auth::Required), Auth::Required);
+arc::Future<APIResult<PlayerAchievements>> API::getAchievements(bool fresh) {
+    return this->get<PlayerAchievements>("/getachievements", this->request(Auth::Required), Auth::Required, kDefaultTTL, fresh);
 }
 
-arc::Future<APIResult<QualifyingDiscordRoles>> API::getDiscordQualifyingRoles() {
-    return this->get<QualifyingDiscordRoles>("/discordqualifyingroles", this->request(Auth::Required), Auth::Required);
+arc::Future<APIResult<QualifyingDiscordRoles>> API::getDiscordQualifyingRoles(bool fresh) {
+    return this->get<QualifyingDiscordRoles>("/discordqualifyingroles", this->request(Auth::Required), Auth::Required, kDefaultTTL, fresh);
 }
