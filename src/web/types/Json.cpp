@@ -15,7 +15,6 @@ namespace {
         std::string key;
     };
 
-    // JSON path of the value at `offset`, e.g. `levels[3].rating`
     std::vector<Frame> framesAt(std::string_view body, size_t offset) {
         std::vector<Frame> stack;
         std::string str;

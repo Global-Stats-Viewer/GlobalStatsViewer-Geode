@@ -58,7 +58,7 @@ namespace gsv::model::json {
         std::optional<T> value;
     };
 
-    // array that skips empty `{}` entries
+    // array that skips empty entries
     template <class T>
     struct SkipEmptyRef {
         static constexpr bool glaze_wrapper = true;
@@ -71,7 +71,7 @@ namespace gsv::model::json {
         return [](auto&& self) { return SkipEmptyRef<typename std::remove_cvref_t<decltype(self.*Member)>::value_type>{self.*Member}; };
     }
 
-    // members of T read from a nested JSON object; give the proxy a glz::meta
+    // members of T read from a nested JSON object
     template <class T, int Tag = 0>
     struct Nested {
         T& self;
