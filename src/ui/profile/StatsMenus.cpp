@@ -17,13 +17,13 @@ bool StatsMenuBase::init(CCSize const& size) {
     return true;
 }
 
-bool StatsMenuOverall::init(srv::ProfileHeader const* profile, cocos2d::CCSize const& size) {
+bool StatsMenuOverall::init(model::ProfileHeader const* profile, cocos2d::CCSize const& size) {
     if (!StatsMenuBase::init(size)) return false;
 
     return true;
 }
 
-StatsMenuOverall* StatsMenuOverall::create(srv::ProfileHeader const* profile, cocos2d::CCSize const& size) {
+StatsMenuOverall* StatsMenuOverall::create(model::ProfileHeader const* profile, cocos2d::CCSize const& size) {
     auto ret = new StatsMenuOverall();
     if (ret->init(profile, size)) {
         ret->autorelease();

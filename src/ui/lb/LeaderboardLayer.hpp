@@ -1,18 +1,10 @@
 #pragma once
 
-#include <web/util.hpp>
+#include <web/API.hpp>
 
 #include <Geode/ui/Style.hpp>
 
 using namespace geode::prelude;
-
-namespace gsv {
-    enum class LeaderboardSection : uint8_t;
-
-    namespace srv {
-        struct Leaderboard;
-    }
-}
 
 namespace cue {
     class ListNode;
@@ -21,15 +13,15 @@ namespace cue {
 namespace gsv::ui {
     class LeaderboardLayer : public cocos2d::CCLayer {
     private:
-        LeaderboardSection m_tab;
-        std::unordered_map<LeaderboardSection, Ref<GeodeTabSprite>> m_tabs;
+        model::LeaderboardSection m_tab;
+        std::unordered_map<model::LeaderboardSection, Ref<GeodeTabSprite>> m_tabs;
 
-        async::TaskHolder<srv::APIResult<srv::Leaderboard>> m_listener;
+        async::TaskHolder<APIResult<model::LeaderboardPage>> m_listener;
 
         cue::ListNode* m_list = nullptr;
 
     protected:
-        void loadTab(LeaderboardSection type);
+        void loadTab(model::LeaderboardSection type);
 
         void keyBackClicked() override;
 

@@ -4,10 +4,7 @@
 
 #include <gsv.hpp>
 
-#include <web/Countries.hpp>
-#include <web/Leaderboard.hpp>
-#include <web/Profile.hpp>
-#include <web/Enums.hpp>
+#include <web/API.hpp>
 
 #include <rhatt/ui/utils.hpp>
 #include <rhatt/ui/layout.hpp>
@@ -26,7 +23,7 @@ using namespace gsv::prelude;
 static constexpr auto PADDING_X = 17.5f;
 static constexpr ccColor3B NINESLICE_BROWN{ 104, 58, 35 };
 
-bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* header) {
+bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* header) {
     if (!Popup::init({ 455.0f, 270.0f })) return false;
 
     setID("stats-overview"_spr);
@@ -54,7 +51,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
         std::string id;
         ZStringView sprite;
         std::string text;
-        LeaderboardSection section;
+        model::LeaderboardSection section;
     };
 
     auto tabs = std::array{
@@ -62,19 +59,19 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
             "overall-stats-btn",
             "particle_213_001.png",
             "Overall",
-            LeaderboardSection::Overall,
+            model::LeaderboardSection::Overall,
         },
         TabData{
             "classic-btn",
             "particle_214_001.png",
             "Classic",
-            LeaderboardSection::Classic,
+            model::LeaderboardSection::Classic,
         },
         TabData{
             "platformer-btn",
             "particle_221_001.png",
             "Platformer",
-            LeaderboardSection::Platformer,
+            model::LeaderboardSection::Platformer,
         },
     };
 
@@ -96,7 +93,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     tabMenu->updateLayout();
 
-    loadTab(LeaderboardSection::Overall);
+    loadTab(model::LeaderboardSection::Overall);
 
     auto playerNode = CCNode::create();
     playerNode->setID("player-info-container");
@@ -140,11 +137,11 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     static constexpr auto COUNTRY_FALLBACK = "https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/xx.png";
 
-    auto const createCountryBadge = [countryMenu, size](std::optional<Country> const& country) -> cw::WebSprite* {
+    auto const createCountryBadge = [countryMenu, size](std::optional<model::Country> const& country) -> cw::WebSprite* {
         if (country.has_value()) {
             auto badge = cw::WebSprite::create({ size, size });
 
-            badge->load(fmt::format("https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/{}.png", string::toLower(country->isoAlpha2)), [badge, size](Result<ByteSpan> res) {
+            badge->load(fmt::format("https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/{}.png", string::toLower(country->isoAlpha2.value_or("xx"))), [badge, size](Result<ByteSpan> res) {
                 if (res.isErr()) badge->load(COUNTRY_FALLBACK, [badge](auto) { badge->cancelLoad(); });
             });
 
@@ -155,8 +152,8 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
         return nullptr;
     };
 
-    createCountryBadge(header->locationData.country1);
-    createCountryBadge(header->locationData.country2);
+    createCountryBadge(header->locationData.country);
+    createCountryBadge(header->locationData.country_2);
 
     if (header->locationData.subdivision.has_value()) {
         auto badge = cw::WebSprite::create({ size, size });
@@ -252,7 +249,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
                     "No",
                     "Yes",
                     [header](auto, bool ok) {
-                        if (ok) web::openLinkInBrowser(fmt::format("https://globalstatsviewer.com/users/{}", header->info.id));
+                        if (ok) web::openLinkInBrowser(fmt::format("https://globalstatsviewer.com/users/{}", header->playerInfo.id));
                     }
                 );
             },
@@ -289,54 +286,54 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     overviewRow->getLayout<SimpleAxisLayout>()->setGap(2.5f);
 
     m_overviewTask.spawn(
-        srv::req::getProfileOverview(score->m_accountID),
-        [this, overviewRow](srv::APIResult<srv::ProfileOverview> res) {
-            if (res.isErr()) return log::error("{}", res.unwrapErr().detail[0].message);
+        API::get().getProfileOverview(model::ProfileID::gd(score->m_accountID)),
+        [this, overviewRow](APIResult<model::ProfileOverview> res) {
+            if (res.isErr()) return log::error("{}", res.unwrapErr().toString());
 
             auto const data = std::move(res).unwrap();
-            auto const& ov = data.overview;
+            auto const& ov = data.overviewData.gd;
 
             struct OverviewCellData {
                 uint64_t amount;
-                FilterType type;
+                model::LeaderboardStat type;
             };
 
             auto const ovCells = std::array{
                 OverviewCellData{
                     ov.stars,
-                    FilterType::Stars,
+                    model::LeaderboardStat::Stars,
                 },
                 OverviewCellData{
                     ov.moons,
-                    FilterType::Moons,
+                    model::LeaderboardStat::Moons,
                 },
                 OverviewCellData{
                     ov.secretCoins,
-                    FilterType::SCoins,
+                    model::LeaderboardStat::SecretCoins,
                 },
                 OverviewCellData{
                     ov.userCoins,
-                    FilterType::UCoins,
+                    model::LeaderboardStat::UserCoins,
                 },
                 OverviewCellData{
                     ov.diamonds,
-                    FilterType::Diamonds,
+                    model::LeaderboardStat::Diamonds,
                 },
                 OverviewCellData{
-                    ov.totalDemons,
-                    FilterType::TotalDemons,
+                    data.overviewData.demonsTotal.value_or(0),
+                    model::LeaderboardStat::TotalDemons,
                 },
                 OverviewCellData{
                     ov.dailies,
-                    FilterType::Dailies,
+                    model::LeaderboardStat::Dailies,
                 },
                 OverviewCellData{
                     ov.weeklyDemons,
-                    FilterType::Weeklies,
+                    model::LeaderboardStat::Weeklies,
                 },
                 OverviewCellData{
-                    ov.gauntletClassics + ov.gauntletDemons,
-                    FilterType::Gauntlets,
+                    ov.gauntlets + ov.gauntletDemons,
+                    model::LeaderboardStat::Gauntlets,
                 },
             };
 
@@ -393,7 +390,7 @@ CCNode* StatsOverviewPage::createMenu(CCSize const& size, CCPoint const& anchorP
     return menu;
 }
 
-void StatsOverviewPage::loadTab(LeaderboardSection type) {
+void StatsOverviewPage::loadTab(model::LeaderboardSection type) {
     m_tab = type;
     for (auto const& [section, spr] : m_tabs) spr->select(type == section);
 }
@@ -416,7 +413,7 @@ void StatsOverviewPage::onEnter() {
     };
 }
 
-StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, srv::ProfileHeader const* header) {
+StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, model::ProfileHeader const* header) {
     auto ret = new StatsOverviewPage();
     if (ret->init(score, header)) {
         ret->autorelease();
@@ -427,23 +424,23 @@ StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, srv::ProfileHea
     return nullptr;
 }
 
-std::optional<ZStringView> StatsNode::getSprite(FilterType type) {
+std::optional<ZStringView> StatsNode::getSprite(model::LeaderboardStat type) {
     switch (type) {
         default: return std::nullopt;
 
-        case FilterType::Stars: return "particle_47_001.png";
-        case FilterType::Moons: return "particle_208_001.png";
-        case FilterType::SCoins: return "particle_311_001.png";
-        case FilterType::UCoins: return "particle_312_001.png";
-        case FilterType::Diamonds: return "particle_51_001.png";
-        case FilterType::TotalDemons: return "particle_60_001.png";
-        case FilterType::Dailies: return "particle_226_001.png";
-        case FilterType::Weeklies: return "weeklyEmoji.png"_spr;
-        case FilterType::Gauntlets: return "gauntletEmoji.png"_spr;
+        case model::LeaderboardStat::Stars: return "particle_47_001.png";
+        case model::LeaderboardStat::Moons: return "particle_208_001.png";
+        case model::LeaderboardStat::SecretCoins: return "particle_311_001.png";
+        case model::LeaderboardStat::UserCoins: return "particle_312_001.png";
+        case model::LeaderboardStat::Diamonds: return "particle_51_001.png";
+        case model::LeaderboardStat::TotalDemons: return "particle_60_001.png";
+        case model::LeaderboardStat::Dailies: return "particle_226_001.png";
+        case model::LeaderboardStat::Weeklies: return "weeklyEmoji.png"_spr;
+        case model::LeaderboardStat::Gauntlets: return "gauntletEmoji.png"_spr;
     };
 }
 
-bool StatsNode::init(uint64_t amount, FilterType type, CCSize const& size) {
+bool StatsNode::init(uint64_t amount, model::LeaderboardStat type, CCSize const& size) {
     if (!CCNode::init()) return false;
 
     setContentSize(size);
@@ -485,7 +482,7 @@ bool StatsNode::init(uint64_t amount, FilterType type, CCSize const& size) {
     return true;
 }
 
-StatsNode* StatsNode::create(uint64_t amount, FilterType type, CCSize const& size) {
+StatsNode* StatsNode::create(uint64_t amount, model::LeaderboardStat type, CCSize const& size) {
     auto ret = new StatsNode();
     if (ret->init(amount, type, size)) {
         ret->autorelease();

@@ -1,8 +1,11 @@
 #pragma once
 
+#include <Geode/cocos/base_nodes/CCNode.h>
+#include <Geode/cocos/cocoa/CCGeometry.h>
+
 using namespace geode::prelude;
 
-namespace gsv::srv {
+namespace gsv::model {
     struct ProfileHeader;
 };
 
@@ -14,9 +17,9 @@ namespace gsv::ui {
 
     class StatsMenuOverall : public StatsMenuBase {
     protected:
-        bool init(srv::ProfileHeader const* profile, CCSize const& size);
+        bool init(model::ProfileHeader const* profile, CCSize const& size);
 
     public:
-        static StatsMenuOverall* create(srv::ProfileHeader const* profile, CCSize const& size);
+        static StatsMenuOverall* create(model::ProfileHeader const* profile, CCSize const& size);
     };
 };

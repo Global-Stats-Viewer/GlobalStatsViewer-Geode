@@ -29,6 +29,22 @@ namespace gsv::model {
         Special = 10,
     };
 
+    enum class Badge : int32_t {
+        Owner = 1,
+        Admin = 2,
+        Moderator = 3,
+        Helper = 4,
+        LeaderboardMod = 5,
+        GDMod = 6,
+        GDElderMod = 7,
+        ULStaff = 8,
+        GSVPlus = 9,
+        Supporter = 10,
+        Verified = 11,
+        Partner = 12,
+        Developer = 13,
+    };
+
     enum class Gamemode : uint8_t {
         Classic = 0,
         Platformer = 1,

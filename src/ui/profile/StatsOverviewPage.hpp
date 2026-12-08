@@ -2,16 +2,11 @@
 
 #include "StatsMenus.hpp"
 
-#include <web/server.hpp>
+#include <web/API.hpp>
 
 #include <Geode/ui/Style.hpp>
 
 using namespace geode::prelude;
-
-namespace gsv {
-    enum class LeaderboardSection : uint8_t;
-    enum class FilterType : uint8_t;
-};
 
 namespace gsv::ui {
     enum class ProfileTabs : uint8_t {
@@ -25,33 +20,33 @@ namespace gsv::ui {
 
     class StatsNode : public CCNode {
     protected:
-        std::optional<ZStringView> getSprite(FilterType type);
+        std::optional<ZStringView> getSprite(model::LeaderboardStat type);
 
-        bool init(uint64_t amount, FilterType type, CCSize const& size);
+        bool init(uint64_t amount, model::LeaderboardStat type, CCSize const& size);
 
     public:
-        static StatsNode* create(uint64_t amount, FilterType type, CCSize const& size);
+        static StatsNode* create(uint64_t amount, model::LeaderboardStat type, CCSize const& size);
     };
 
     class StatsOverviewPage : public Popup {
     private:
-        LeaderboardSection m_tab;
+        model::LeaderboardSection m_tab;
 
-        std::unordered_map<LeaderboardSection, Ref<GeodeTabSprite>> m_tabs;
-        std::unordered_map<LeaderboardSection, Ref<StatsMenuBase>> m_tabMenus;
+        std::unordered_map<model::LeaderboardSection, Ref<GeodeTabSprite>> m_tabs;
+        std::unordered_map<model::LeaderboardSection, Ref<StatsMenuBase>> m_tabMenus;
 
-        async::TaskHolder<srv::APIResult<srv::ProfileOverview>> m_overviewTask;
+        async::TaskHolder<APIResult<model::ProfileOverview>> m_overviewTask;
 
     protected:
         CCNode* createMenu(CCSize const& size, CCPoint const& anchorPoint, Anchor anchorPos, CCPoint const& anchorOffset = {});
 
-        void loadTab(LeaderboardSection type);
+        void loadTab(model::LeaderboardSection type);
 
         void onEnter() override;
 
-        bool init(GJUserScore* score, srv::ProfileHeader const* header);
+        bool init(GJUserScore* score, model::ProfileHeader const* header);
 
     public:
-        static StatsOverviewPage* create(GJUserScore* score, srv::ProfileHeader const* header);
+        static StatsOverviewPage* create(GJUserScore* score, model::ProfileHeader const* header);
     };
 };
