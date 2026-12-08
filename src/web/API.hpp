@@ -1,11 +1,14 @@
 #pragma once
 
+#include "types/Account.hpp"
 #include "types/Common.hpp"
+#include "types/Completions.hpp"
 #include "types/GD.hpp"
 #include "types/Geolocation.hpp"
 #include "types/Leaderboard.hpp"
 #include "types/Levels.hpp"
 #include "types/Profile.hpp"
+#include "types/Progress.hpp"
 #include "types/Website.hpp"
 
 #include <Geode/Result.hpp>
@@ -116,6 +119,36 @@ namespace gsv {
         arc::Future<APIResult<std::vector<model::StaffMember>>> getStaff();
         arc::Future<APIResult<model::DailyLevel>> getDailyLevel();
 
+        arc::Future<APIResult<model::UserSearchPage>> searchUsers(model::UserSearchRequest const& request);
+
+        // logged-in user; untested against the live API
+        arc::Future<APIResult<model::AccountInfo>> identify();
+        arc::Future<APIResult<model::PermissionLevelResult>> getPermissionLevel();
+        arc::Future<APIResult<model::LinkedAccounts>> getLinkedAccounts();
+        arc::Future<APIResult<model::LinkResult>> linkGD();
+        arc::Future<APIResult<model::LinkResult>> linkAREDL();
+        arc::Future<APIResult<model::LinkResult>> linkPointercrate();
+        arc::Future<APIResult<model::LinkResult>> linkPemonlist();
+        arc::Future<APIResult<model::MessageResponse>> unlinkAccount(model::LinkSource link);
+        arc::Future<APIResult<model::PrivateProfile>> getPrivateProfile();
+        arc::Future<APIResult<model::ProfileUpdateResult>> updateProfile(model::UpdateProfileRequest const& request);
+        arc::Future<APIResult<model::ActionResult>> updateSettings(model::UserSettings const& settings);
+
+        arc::Future<APIResult<model::RefreshResult>> refreshAccount();
+        arc::Future<APIResult<model::CompletionsOverview>> getCompletionsOverview();
+        arc::Future<APIResult<model::ManageData>> getManageData();
+        arc::Future<APIResult<model::PrivateCompletions>> getPrivateCompletions();
+        arc::Future<APIResult<model::UpdateCompletionsResult>> updateCompletions(std::vector<model::CompletionUpdate> completions);
+        arc::Future<APIResult<model::ActionResult>> updateCustomPositions(model::UpdateCustomPositionsRequest const& request);
+        arc::Future<APIResult<model::ActionResult>> updateDiffOpinions(model::UpdateDiffOpinionsRequest const& request);
+        arc::Future<APIResult<model::StatusMessage>> updateCompletionValid(int64_t completionID, bool valid);
+        arc::Future<APIResult<model::ImportCompletionsResult>> importCompletions(model::ImportCompletionsRequest const& request);
+        arc::Future<APIResult<model::BinaryFile>> downloadSpreadsheet(model::SpreadsheetRequest const& request = {});
+
+        arc::Future<APIResult<model::PlayerRanks>> getPlayerRanks();
+        arc::Future<APIResult<model::PlayerAchievements>> getAchievements();
+        arc::Future<APIResult<model::QualifyingDiscordRoles>> getDiscordQualifyingRoles();
+
     private:
         API();
 
@@ -125,7 +158,13 @@ namespace gsv {
         geode::utils::web::WebRequest request(Auth auth = Auth::None) const;
         std::string url(std::string_view path) const;
 
+        std::optional<APIError> authError(Auth auth) const;
+
         template <class T>
         arc::Future<APIResult<T>> get(std::string path, geode::utils::web::WebRequest req, Auth auth = Auth::None) const;
+        template <class T>
+        arc::Future<APIResult<T>> post(std::string path, geode::utils::web::WebRequest req, Auth auth = Auth::None) const;
+        template <class T, class Body>
+        arc::Future<APIResult<T>> postJSON(std::string path, Body const& body, Auth auth = Auth::None) const;
     };
 }

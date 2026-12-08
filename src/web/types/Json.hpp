@@ -13,6 +13,9 @@
 #define GSV_JSON_TYPE(...) \
     extern template geode::Result<__VA_ARGS__, std::string> gsv::model::json::parse<__VA_ARGS__>(std::string const&)
 
+#define GSV_JSON_BODY(...) \
+    extern template std::string gsv::model::json::dump<__VA_ARGS__>(__VA_ARGS__ const&)
+
 namespace gsv::model {
     template <class E>
     struct StrEnum;
@@ -40,7 +43,16 @@ namespace gsv::model {
     }
 }
 
+namespace gsv::model {
+    // request body field: std::nullopt = leave unchanged, std::optional<T>{} = clear
+    template <class T>
+    using Patch = std::optional<std::optional<T>>;
+}
+
 namespace gsv::model::json {
     template <class T>
     geode::Result<T, std::string> parse(std::string const& body);
+
+    template <class T>
+    std::string dump(T const& value);
 }

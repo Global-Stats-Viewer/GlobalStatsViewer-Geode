@@ -2,6 +2,8 @@
 
 #include "Json.hpp"
 
+#include <matjson.hpp>
+
 #include <map>
 
 namespace gsv::model {
@@ -65,6 +67,25 @@ namespace gsv::model {
         std::vector<DiscordRole> roles;
     };
 
+    struct QualifyingDiscordRole {
+        std::string key;
+        std::string name;
+        std::string discordRoleID;
+        std::string color;
+        std::string color2;
+        int32_t priority = 0;
+        std::map<std::string, int64_t> requirements;
+        std::optional<int32_t> group;
+        bool eligible = false;
+    };
+
+    // stats is the user's full account row plus derived values, keyed like DiscordRole::requirements
+    struct QualifyingDiscordRoles {
+        std::vector<QualifyingDiscordRole> roles;
+        matjson::Value stats;
+        std::vector<std::string> appliedRoleIDs;
+    };
+
     struct FeaturedAchievement {
         int32_t id = 0;
         std::string description;
@@ -85,4 +106,5 @@ GSV_JSON_TYPE(gsv::model::DailyLevel);
 GSV_JSON_TYPE(std::vector<gsv::model::BadgeInfo>);
 GSV_JSON_TYPE(gsv::model::Thresholds);
 GSV_JSON_TYPE(gsv::model::DiscordRoles);
+GSV_JSON_TYPE(gsv::model::QualifyingDiscordRoles);
 GSV_JSON_TYPE(gsv::model::FeaturedAchievements);

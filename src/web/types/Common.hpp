@@ -111,5 +111,10 @@ namespace gsv::model {
         uint64_t gauntletDemons = 0;
         uint64_t gauntlets = 0;
     };
-}
 
+    struct BinaryFile {
+        std::vector<uint8_t> data;
+        std::string contentType;
+        std::optional<std::string> filename;
+    };
+}

@@ -17,8 +17,12 @@
 #define GSV_JSON_IMPL(...) \
     template geode::Result<__VA_ARGS__, std::string> gsv::model::json::parse<__VA_ARGS__>(std::string const&)
 
+#define GSV_JSON_BODY_IMPL(...) \
+    template std::string gsv::model::json::dump<__VA_ARGS__>(__VA_ARGS__ const&)
+
 namespace gsv::model::json {
     inline constexpr glz::opts readOpts{.error_on_unknown_keys = false, .error_on_missing_keys = true};
+    inline constexpr glz::opts writeOpts{.skip_null_members = false};
 
     std::string describeError(std::string_view body, size_t offset, std::string_view code, std::string_view detail, bool missingKey);
 
@@ -82,6 +86,22 @@ namespace gsv::model::json {
         return [](auto&& self) { return Nested<std::remove_cvref_t<decltype(self)>, Tag>{self}; };
     }
 
+    // request bodies write std::nullopt as null; types whose meta derives from OmitNull leave nullopt members out
+    struct OmitNull {
+        template <class V>
+        static constexpr bool skip_if(V&& value, std::string_view, glz::meta_context const&) {
+            if constexpr (IsOptional<std::remove_cvref_t<V>>::value) return !value.has_value();
+            else return false;
+        }
+    };
+
+    template <class T>
+    std::string dump(T const& value) {
+        std::string out;
+        (void)glz::write<writeOpts>(value, out);
+        return out;
+    }
+
     template <class T>
     geode::Result<T, std::string> parse(std::string const& body) {
         T out{};
@@ -98,6 +118,16 @@ namespace gsv::model::json {
 template <gsv::model::StringEnum E>
 struct glz::meta<E> {
     static constexpr bool custom_read = true;
+    static constexpr bool custom_write = true;
+};
+
+template <gsv::model::StringEnum E>
+struct glz::to<glz::JSON, E> {
+    template <auto Opts>
+    static void op(E const& value, is_context auto&& ctx, auto&&... args) {
+        std::string_view str = gsv::model::toString(value);
+        to<JSON, std::string_view>::template op<Opts>(str, ctx, args...);
+    }
 };
 
 template <gsv::model::StringEnum E>

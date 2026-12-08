@@ -6,6 +6,17 @@ template <> struct glz::meta<gsv::model::Supporter> : glz::snake_case {};
 template <> struct glz::meta<gsv::model::StaffMember> : glz::snake_case {};
 template <> struct glz::meta<gsv::model::DailyLevel> : glz::snake_case {};
 template <> struct glz::meta<gsv::model::DiscordRole> : glz::snake_case {};
+template <> struct glz::meta<gsv::model::QualifyingDiscordRole> : glz::snake_case {};
+
+template <>
+struct glz::meta<gsv::model::QualifyingDiscordRoles> {
+    using T = gsv::model::QualifyingDiscordRoles;
+    static constexpr auto value = glz::object(
+        "roles", &T::roles,
+        "stats", gsv::model::json::raw<&T::stats>(),
+        "applied_role_ids", &T::appliedRoleIDs
+    );
+};
 
 template <>
 struct glz::meta<gsv::model::FeaturedAchievement> {
@@ -19,4 +30,5 @@ GSV_JSON_IMPL(gsv::model::DailyLevel);
 GSV_JSON_IMPL(std::vector<gsv::model::BadgeInfo>);
 GSV_JSON_IMPL(gsv::model::Thresholds);
 GSV_JSON_IMPL(gsv::model::DiscordRoles);
+GSV_JSON_IMPL(gsv::model::QualifyingDiscordRoles);
 GSV_JSON_IMPL(gsv::model::FeaturedAchievements);

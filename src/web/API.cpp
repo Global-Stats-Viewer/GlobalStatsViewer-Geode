@@ -79,6 +79,7 @@ namespace {
                     if (value[key].isString()) return value[key].asString().unwrap();
                 }
                 if (auto msg = detailMessage(value["detail"]); !msg.empty()) return msg;
+                if (value["content"]["message"].isString()) return value["content"]["message"].asString().unwrap();
             }
         }
 
@@ -100,22 +101,41 @@ namespace {
         return {kindForStatus(status), status, std::move(msg)};
     }
 
+    std::optional<std::string> dispositionFilename(std::string_view header) {
+        auto pos = header.find("filename=");
+        if (pos == std::string_view::npos) return std::nullopt;
+        auto name = header.substr(pos + 9);
+        name = name.substr(0, name.find(';'));
+        if (name.size() >= 2 && name.front() == '"' && name.back() == '"') name = name.substr(1, name.size() - 2);
+        if (name.empty()) return std::nullopt;
+        return std::string(name);
+    }
+
     template <class T>
     APIResult<T> parseResponse(web::WebResponse const& res) {
         if (!res.ok()) return geode::Err(responseError(res));
 
-        auto body = res.string();
-        if (!body) return geode::Err(APIError{APIError::Kind::Parse, res.code(), fmt::format("Invalid response body: {}", body.unwrapErr())});
+        if constexpr (std::is_same_v<T, BinaryFile>) {
+            BinaryFile file;
+            file.data = res.data();
+            if (auto type = res.header("Content-Type")) file.contentType = std::string(*type);
+            if (auto disposition = res.header("Content-Disposition")) file.filename = dispositionFilename(*disposition);
+            return geode::Ok(std::move(file));
+        } else {
+            auto body = res.string();
+            if (!body) return geode::Err(APIError{APIError::Kind::Parse, res.code(), fmt::format("Invalid response body: {}", body.unwrapErr())});
 
-        auto parsed = json::parse<T>(body.unwrap());
-        if (!parsed) return geode::Err(APIError{APIError::Kind::Parse, res.code(), std::move(parsed).unwrapErr()});
+            auto parsed = json::parse<T>(body.unwrap());
+            if (!parsed) return geode::Err(APIError{APIError::Kind::Parse, res.code(), std::move(parsed).unwrapErr()});
 
-        return geode::Ok(std::move(parsed).unwrap());
+            return geode::Ok(std::move(parsed).unwrap());
+        }
     }
 
     template <class T>
-    arc::Future<APIResult<T>> fetch(std::string url, web::WebRequest req, std::optional<APIError> early) {
+    arc::Future<APIResult<T>> fetch(std::string url, web::WebRequest req, std::optional<APIError> early, bool post = false) {
         if (early) co_return geode::Err(std::move(*early));
+        if (post) co_return parseResponse<T>(co_await req.post(std::move(url)));
         co_return parseResponse<T>(co_await req.get(std::move(url)));
     }
 
@@ -248,11 +268,27 @@ web::WebRequest API::request(Auth auth) const {
     return req;
 }
 
+std::optional<APIError> API::authError(Auth auth) const {
+    if (auth == Auth::Required && !this->hasToken()) return APIError{APIError::Kind::Unauthorized, 0, "Not logged in"};
+    return std::nullopt;
+}
+
 template <class T>
 arc::Future<APIResult<T>> API::get(std::string path, web::WebRequest req, Auth auth) const {
-    std::optional<APIError> early;
-    if (auth == Auth::Required && !this->hasToken()) early = APIError{APIError::Kind::Unauthorized, 0, "Not logged in"};
-    return fetch<T>(this->url(path), std::move(req), std::move(early));
+    return fetch<T>(this->url(path), std::move(req), this->authError(auth));
+}
+
+template <class T>
+arc::Future<APIResult<T>> API::post(std::string path, web::WebRequest req, Auth auth) const {
+    return fetch<T>(this->url(path), std::move(req), this->authError(auth), true);
+}
+
+template <class T, class Body>
+arc::Future<APIResult<T>> API::postJSON(std::string path, Body const& body, Auth auth) const {
+    auto req = this->request(auth);
+    req.header("Content-Type", "application/json");
+    req.bodyString(json::dump(body));
+    return this->post<T>(std::move(path), std::move(req), auth);
 }
 
 arc::Future<APIResult<std::vector<BadgeInfo>>> API::getBadges() {
@@ -500,4 +536,104 @@ arc::Future<APIResult<std::vector<StaffMember>>> API::getStaff() {
 
 arc::Future<APIResult<DailyLevel>> API::getDailyLevel() {
     return this->get<DailyLevel>("/dailylevel", this->request());
+}
+
+arc::Future<APIResult<UserSearchPage>> API::searchUsers(UserSearchRequest const& request) {
+    return this->postJSON<UserSearchPage>("/searchuser", request);
+}
+
+arc::Future<APIResult<AccountInfo>> API::identify() {
+    return this->get<AccountInfo>("/identify", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<PermissionLevelResult>> API::getPermissionLevel() {
+    return this->post<PermissionLevelResult>("/getpermissionlvl", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<LinkedAccounts>> API::getLinkedAccounts() {
+    return this->get<LinkedAccounts>("/getlinkedaccounts", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<LinkResult>> API::linkGD() {
+    return this->get<LinkResult>("/linkgd", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<LinkResult>> API::linkAREDL() {
+    return this->get<LinkResult>("/aredl", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<LinkResult>> API::linkPointercrate() {
+    return this->get<LinkResult>("/pointercrate", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<LinkResult>> API::linkPemonlist() {
+    return this->get<LinkResult>("/pemonlist", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<MessageResponse>> API::unlinkAccount(LinkSource link) {
+    return this->postJSON<MessageResponse>("/unlinkaccount", UnlinkRequest{link}, Auth::Required);
+}
+
+arc::Future<APIResult<PrivateProfile>> API::getPrivateProfile() {
+    return this->get<PrivateProfile>("/getprivateprofile", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<ProfileUpdateResult>> API::updateProfile(UpdateProfileRequest const& request) {
+    return this->postJSON<ProfileUpdateResult>("/updateprofile", request, Auth::Required);
+}
+
+arc::Future<APIResult<ActionResult>> API::updateSettings(UserSettings const& settings) {
+    return this->postJSON<ActionResult>("/updatesettings", UpdateSettingsRequest{settings}, Auth::Required);
+}
+
+arc::Future<APIResult<RefreshResult>> API::refreshAccount() {
+    return this->post<RefreshResult>("/refreshaccount", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<CompletionsOverview>> API::getCompletionsOverview() {
+    return this->get<CompletionsOverview>("/getoverview", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<ManageData>> API::getManageData() {
+    return this->get<ManageData>("/getmanagedata", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<PrivateCompletions>> API::getPrivateCompletions() {
+    return this->get<PrivateCompletions>("/getprivatecompletions", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<UpdateCompletionsResult>> API::updateCompletions(std::vector<CompletionUpdate> completions) {
+    return this->postJSON<UpdateCompletionsResult>("/updatecompletions", UpdateCompletionsRequest{std::move(completions)}, Auth::Required);
+}
+
+arc::Future<APIResult<ActionResult>> API::updateCustomPositions(UpdateCustomPositionsRequest const& request) {
+    return this->postJSON<ActionResult>("/updatecustompositions", request, Auth::Required);
+}
+
+arc::Future<APIResult<ActionResult>> API::updateDiffOpinions(UpdateDiffOpinionsRequest const& request) {
+    return this->postJSON<ActionResult>("/updatediffopinions", request, Auth::Required);
+}
+
+arc::Future<APIResult<StatusMessage>> API::updateCompletionValid(int64_t completionID, bool valid) {
+    return this->postJSON<StatusMessage>("/updatecompletionvalid", UpdateCompletionValidRequest{completionID, valid}, Auth::Required);
+}
+
+arc::Future<APIResult<ImportCompletionsResult>> API::importCompletions(ImportCompletionsRequest const& request) {
+    return this->postJSON<ImportCompletionsResult>("/importcompletions", request, Auth::Required);
+}
+
+arc::Future<APIResult<BinaryFile>> API::downloadSpreadsheet(SpreadsheetRequest const& request) {
+    return this->postJSON<BinaryFile>("/downloadspreadsheet", request, Auth::Required);
+}
+
+arc::Future<APIResult<PlayerRanks>> API::getPlayerRanks() {
+    return this->get<PlayerRanks>("/getplayerranks", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<PlayerAchievements>> API::getAchievements() {
+    return this->get<PlayerAchievements>("/getachievements", this->request(Auth::Required), Auth::Required);
+}
+
+arc::Future<APIResult<QualifyingDiscordRoles>> API::getDiscordQualifyingRoles() {
+    return this->get<QualifyingDiscordRoles>("/discordqualifyingroles", this->request(Auth::Required), Auth::Required);
 }
