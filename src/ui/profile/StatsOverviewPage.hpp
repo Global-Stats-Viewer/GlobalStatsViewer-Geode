@@ -44,6 +44,8 @@ namespace gsv::ui {
     private:
         srv::ProfileOverview m_profile;
 
+        StatsMenuBase* m_statMenuTest = nullptr;
+
         LeaderboardSection m_tab;
         ProfileTabs m_statTab;
 

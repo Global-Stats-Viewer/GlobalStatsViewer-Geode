@@ -2,6 +2,8 @@
 
 #include <gsv.hpp>
 
+#include <ui/ranks.hpp>
+
 #include <web/Leaderboard.hpp>
 #include <web/Profile.hpp>
 
@@ -9,6 +11,9 @@
 
 #include <rhatt/util/colors.hpp>
 #include <rhatt/util/strings.hpp>
+
+#include <rhatt/ui/consts.hpp>
+#include <rhatt/ui/layout.hpp>
 #include <rhatt/ui/nodes/WebSprite.hpp>
 
 using namespace geode::prelude;
@@ -58,10 +63,19 @@ bool StatsMenuOverall::init(srv::ProfileOverview const* profile, LeaderboardSect
 }
 
 CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSection mode) {
+    std::string id = [mode]() {
+        switch (mode) {
+            default: return "frame";
+
+            case LeaderboardSection::Classic: return "classic-frame";
+            case LeaderboardSection::Platformer: return "plat-frame";
+        };
+    }();
+
     auto frame = CCNode::create();
+    frame->setID(std::move(id));
     frame->setAnchorPoint({ 0.5f, 0.5f });
     frame->setContentSize(size);
-    frame->ignoreAnchorPointForPosition(false);
 
     auto bg = cue::attachBackground(
         frame,
@@ -94,26 +108,6 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
             .id = "",
         }
     );
-
-    std::optional<int> hardest = [this, mode]() {
-        switch (mode) {
-            default: return std::optional<int>{ std::nullopt };
-
-            case LeaderboardSection::Classic: return m_profile->overview.hardestClassic;
-            case LeaderboardSection::Platformer: return m_profile->overview.hardestPlat;
-        };
-    }();
-
-    if (hardest.has_value()) {
-        auto thumbnail = cw::WebSprite::create(clip->getContentSize());
-        thumbnail->setID("level-thumbnail");
-        thumbnail->setOpacity(50);
-
-        thumbnail->load(fmt::format("https://levelthumbs.prevter.me/thumbnail/{}/medium", *hardest), nullptr);
-        thumbnail->setScale(1.25f);
-
-        clip->addChildAtPosition(thumbnail, Anchor::Center);
-    };
 
     auto overContainer = cue::createBackground(
         frame->getContentSize() - 8.75f,
@@ -154,6 +148,65 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
 
     overContainer->addChildAtPosition(label, Anchor::Top, { 0.0f, -4.25f });
 
+    auto inner = CCNode::create();
+    inner->setID("inner-container");
+    inner->setAnchorPoint({ 0.5f, 0.5f });
+    inner->setContentSize({ 225.0f, overContainer->getContentHeight() - 40.0f });
+
+    overContainer->addChildAtPosition(inner, Anchor::Center, { 0.0f, -10.0f });
+
+    auto hardest = [this, mode]() -> std::optional<int> {
+        switch (mode) {
+            default: return std::nullopt;
+
+            case LeaderboardSection::Classic: return m_profile->overview.hardestClassic;
+            case LeaderboardSection::Platformer: return m_profile->overview.hardestPlat;
+        };
+    }();
+
+    if (hardest.has_value()) {
+        auto thumbnail = cw::WebSprite::create(clip->getContentSize());
+        thumbnail->setID("level-thumbnail");
+        thumbnail->setOpacity(50);
+
+        thumbnail->load(
+            fmt::format("https://levelthumbs.prevter.me/thumbnail/{}/medium", *hardest),
+            [thumbnail, frame](auto) {
+                thumbnail->rescaleContainer();
+                thumbnail->setScale(frame->getContentWidth() / thumbnail->getScaledContentWidth());
+            }
+        );
+
+        clip->addChildAtPosition(thumbnail, Anchor::Center);
+
+        auto const& level = m_profile->levelData.find(cw::fmtNum(*hardest))->second;
+
+        auto labelLayout = cw::layout::createRow(2.5f);
+
+        auto labelContainer = CCNode::create();
+        labelContainer->setID("label-container");
+        labelContainer->setAnchorPoint({ 0.5f, 0.0f });
+        labelContainer->setLayout(labelLayout);
+
+        inner->addChildAtPosition(labelContainer, Anchor::Bottom, { 0.0f, 1.25f });
+
+        auto hardestLabel = Label::create(fmt::format("Hardest: {} ", level.levelName), cw::font::geode::bold);
+        hardestLabel->setID("hardest-label");
+        hardestLabel->setAnchorPoint({ 0.5f, 0.0f });
+        hardestLabel->setLimitLabelWidth(inner->getContentWidth() - 12.5f);
+
+        labelContainer->addChild(hardestLabel);
+
+        // TODO: fix this lol
+        auto hardestIcon = GJDifficultySprite::create(level.diff, GJDifficultyName::Short);
+
+        cue::rescaleToMatch(hardestIcon, 20.0f);
+
+        labelContainer->addChild(hardestIcon);
+
+        labelContainer->updateLayout();
+    };
+
     uint64_t points = [this, mode]() {
         switch (mode) {
             default: return (uint64_t)0;
@@ -163,11 +216,40 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
         };
     }();
 
-    auto pointsLabel = Label::create(fmt::format("GSV Points: {}", numToAbbreviatedString(points)), "chatFont.fnt");
+    auto pointsLabel = Label::create(fmt::format("GSV Points: {}", numToAbbreviatedString(points)), cw::font::geode::regular);
     pointsLabel->setID("points-label");
-    pointsLabel->setScale(0.755f);
+    pointsLabel->setScale(0.675f);
+    pointsLabel->setAnchorPoint({ 0.0f, 1.0f });
 
-    overContainer->addChildAtPosition(pointsLabel, Anchor::Center, { 0.0f, 22.5f });
+    inner->addChildAtPosition(pointsLabel, Anchor::TopLeft, { 1.25f, -2.5f });
+
+    uint64_t rank = [this, mode]() {
+        switch (mode) {
+            default: return (uint64_t)0;
+
+            case LeaderboardSection::Classic: return m_profile->ranks.classic;
+            case LeaderboardSection::Platformer: return m_profile->ranks.plat;
+        };
+    }();
+
+    auto rankLabel = Label::create(fmt::format("Rank: #{}", rank), cw::font::geode::bold);
+    rankLabel->setID("rank-label");
+    rankLabel->setScale(0.75f);
+    rankLabel->setAnchorPoint({ 0.0f, 1.0f });
+
+    inner->addChildAtPosition(rankLabel, Anchor::TopLeft, { 1.25f, -20.0f });
+
+    if (auto data = getDataForRank(rank); data.has_value()) {
+        auto sprite = (*data).get().sprite;
+
+        auto rankIcon = CCSprite::createWithSpriteFrameName(sprite.c_str());
+        rankIcon->setID("rank-icon");
+        rankIcon->setAnchorPoint({ 1.0f, 0.5f });
+
+        cue::rescaleToMatch(rankIcon, 75.0f);
+
+        inner->addChildAtPosition(rankIcon, Anchor::TopRight, { -1.25f, -17.5f });
+    };
 
     return frame;
 }
@@ -185,9 +267,15 @@ void StatsMenuOverall::setupOverall() {
     addChildAtPosition(plat, Anchor::Right);
 }
 
-void StatsMenuOverall::setupClassic() {}
+void StatsMenuOverall::setupClassic() {
+    auto classic = createScoreFrame(getContentSize(), LeaderboardSection::Classic);
+    addChildAtPosition(classic, Anchor::Center);
+}
 
-void StatsMenuOverall::setupPlat() {}
+void StatsMenuOverall::setupPlat() {
+    auto plat = createScoreFrame(getContentSize(), LeaderboardSection::Platformer);
+    addChildAtPosition(plat, Anchor::Center);
+}
 
 StatsMenuOverall* StatsMenuOverall::create(srv::ProfileOverview const* profile, LeaderboardSection mode, cocos2d::CCSize const& size) {
     auto ret = new StatsMenuOverall();

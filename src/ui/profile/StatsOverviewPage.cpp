@@ -314,10 +314,10 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
             auto const& ov = m_profile.overview;
 
             // TODO: this is just a test..!
-            auto test = StatsMenuOverall::create(&m_profile, m_tab, { paddedWidth, 110.0f });
-            test->setMode(m_tab);
+            m_statMenuTest = StatsMenuOverall::create(&m_profile, m_tab, { paddedWidth, 110.0f });
+            m_statMenuTest->setMode(m_tab);
 
-            m_mainLayer->addChildAtPosition(test, Anchor::Center, { 0.0f, -20.0f });
+            m_mainLayer->addChildAtPosition(m_statMenuTest, Anchor::Center, { 0.0f, -20.0f });
 
             struct OverviewCellData {
                 uint64_t amount;
@@ -447,6 +447,8 @@ void StatsOverviewPage::loadStatTab(ProfileTabs type) {
 void StatsOverviewPage::toggleOverviewCells(LeaderboardSection type) {
     for (auto& cell : m_overviewCells) cell->toggleForMode(type);
     m_overviewRow->updateLayout();
+
+    if (m_statMenuTest) m_statMenuTest->setMode(type);
 }
 
 void StatsOverviewPage::onEnter() {
