@@ -88,7 +88,7 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
             .opacity = 255,
             .sidePadding = 0.0f,
             .verticalPadding = 0.0f,
-            .cornerRoundness = -0.5f,
+            .cornerRoundness = 0.25f,
             .texture = "black-square.png"_gode,
             .zOrder = 9,
             .id = "",
@@ -115,6 +115,19 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
         clip->addChildAtPosition(thumbnail, Anchor::Center);
     };
 
+    auto overContainer = cue::createBackground(
+        frame->getContentSize() - 8.75f,
+        {
+            .opacity = 165,
+            .sidePadding = 0.0f,
+            .verticalPadding = 0.0f,
+            .cornerRoundness = -0.375f,
+            .id = "overlay-container",
+        }
+    );
+
+    frame->addChildAtPosition(overContainer, Anchor::Center);
+
     std::string sectionName = [mode]() {
         switch (mode) {
             default: return "Unknown error";
@@ -135,11 +148,11 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
 
     auto label = Label::create(std::move(sectionName), "bigFont.fnt");
     label->setID("title-label");
-    label->setScale(0.5f);
+    label->setScale(0.625f);
     label->setAnchorPoint({ 0.5f, 1.0f });
     label->setColor(labelColor);
 
-    frame->addChildAtPosition(label, Anchor::Top, { 0.0f, -4.25f });
+    overContainer->addChildAtPosition(label, Anchor::Top, { 0.0f, -4.25f });
 
     uint64_t points = [this, mode]() {
         switch (mode) {
@@ -152,9 +165,9 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
 
     auto pointsLabel = Label::create(fmt::format("GSV Points: {}", numToAbbreviatedString(points)), "chatFont.fnt");
     pointsLabel->setID("points-label");
-    pointsLabel->setScale(0.625f);
+    pointsLabel->setScale(0.755f);
 
-    frame->addChildAtPosition(pointsLabel, Anchor::Center, { 0.0f, 22.5f });
+    overContainer->addChildAtPosition(pointsLabel, Anchor::Center, { 0.0f, 22.5f });
 
     return frame;
 }

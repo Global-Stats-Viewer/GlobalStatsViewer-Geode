@@ -317,7 +317,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
             auto test = StatsMenuOverall::create(&m_profile, m_tab, { paddedWidth, 110.0f });
             test->setMode(m_tab);
 
-            m_mainLayer->addChildAtPosition(test, Anchor::Center, { 0.0f, -17.5f });
+            m_mainLayer->addChildAtPosition(test, Anchor::Center, { 0.0f, -20.0f });
 
             struct OverviewCellData {
                 uint64_t amount;
