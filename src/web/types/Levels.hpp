@@ -338,7 +338,7 @@ namespace gsv::model {
         int64_t levelID = 0;
         std::optional<std::string> levelName;
         LevelCreator creator;
-        std::vector<int64_t> songIDs;
+        std::vector<int64_t> songIds;
         std::optional<int32_t> coins;
         std::optional<bool> coinsVerified;
         std::optional<std::string> video;

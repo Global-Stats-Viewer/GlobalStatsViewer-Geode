@@ -65,8 +65,8 @@ namespace gsv::model {
         uint64_t rank = 0;
         std::optional<double> metric;
         std::string username;
-        std::optional<int64_t> gdAccountID;
-        std::optional<int64_t> pointercrateID;
+        std::optional<int64_t> gdAccID;
+        std::optional<int64_t> pointercrateAccID;
         std::optional<std::string> aredlUUID;
         std::optional<std::string> pemonlistUUID;
         std::vector<int32_t> badges;
@@ -74,8 +74,8 @@ namespace gsv::model {
         std::optional<std::string> hardestLevelName;
         std::optional<Difficulty> hardestDifficulty;
         uint64_t totalCompletions = 0;
-        std::optional<std::string> countryCode;
-        std::optional<std::string> countryCode2;
+        std::optional<std::string> locationCode;
+        std::optional<std::string> locationCode_2;
         std::optional<std::string> subdivisionCode;
         bool registered = false;
         uint64_t filterRank = 0;

@@ -43,8 +43,8 @@ namespace gsv::model {
         bool registered = false;
         std::optional<std::string> registeredOn;
         int32_t banLevel = 0;
-        std::optional<int64_t> gdAccountID;
-        std::optional<int64_t> pointercrateID;
+        std::optional<int64_t> gdAccID;
+        std::optional<int64_t> pointercrateAccID;
         std::optional<std::string> aredlUUID;
         std::optional<std::string> pemonlistUUID;
         uint32_t permissionLevel = 0;
@@ -56,8 +56,8 @@ namespace gsv::model {
         std::optional<std::string> tiktok;
         std::optional<std::string> discordServer;
         std::optional<std::string> accentColor;
-        std::optional<int64_t> countryID;
-        std::optional<int64_t> countryID2;
+        std::optional<int64_t> locationID;
+        std::optional<int64_t> locationID_2;
         std::optional<int64_t> subdivisionID;
         std::optional<std::string> discordAvatarDeco;
         std::optional<int32_t> avatarDecoID;
@@ -72,19 +72,19 @@ namespace gsv::model {
         int32_t supporterLevel = 0;
         bool watchdogWhitelisted = false;
         std::optional<std::string> device;
-        std::optional<std::vector<int32_t>> iconSetRaw;
+        std::optional<std::vector<int32_t>> iconSet;
     };
 
     struct ProfileLocation {
         std::optional<Country> country;
-        std::optional<Country> country2;
+        std::optional<Country> country_2;
         std::optional<Subdivision> subdivision;
     };
 
     struct ProfileHeader {
-        ProfileInfo info;
-        std::optional<IconSet> icons;
-        ProfileLocation location;
+        ProfileInfo playerInfo;
+        std::optional<IconSet> gdIcons;
+        ProfileLocation locationData;
     };
 
     struct ProfileStats {
@@ -97,7 +97,7 @@ namespace gsv::model {
         std::optional<int64_t> hardestPlatformer;
         std::optional<Difficulty> hardestClassicDifficulty;
         std::optional<Difficulty> hardestPlatformerDifficulty;
-        std::optional<uint64_t> totalDemons;
+        std::optional<uint64_t> demonsTotal;
     };
 
     struct ProfileLevel {
@@ -109,17 +109,17 @@ namespace gsv::model {
     };
 
     struct ProfileRanks {
-        std::optional<uint64_t> classic;
-        std::optional<uint64_t> platformer;
-        std::optional<uint64_t> creator;
-        std::optional<uint64_t> classicRegistered;
-        std::optional<uint64_t> platformerRegistered;
-        std::optional<uint64_t> creatorRegistered;
+        std::optional<uint64_t> rankClassic;
+        std::optional<uint64_t> rankPlatformer;
+        std::optional<uint64_t> rankCreator;
+        std::optional<uint64_t> rankClassicRegistered;
+        std::optional<uint64_t> rankPlatformerRegistered;
+        std::optional<uint64_t> rankCreatorRegistered;
     };
 
     struct ProfileOverview {
-        ProfileStats stats;
-        std::map<int64_t, ProfileLevel> levels;
+        ProfileStats overviewData;
+        std::map<int64_t, ProfileLevel> levelData;
         ProfileRanks ranks;
     };
 
@@ -324,7 +324,7 @@ namespace gsv::model {
         int64_t recordedAt = 0;
         int64_t lastSeenAt = 0;
         HistorySource source = HistorySource::GD;
-#define GSV_X(field, key) std::optional<int64_t> field;
+#define GSV_X(field) std::optional<int64_t> field;
         GSV_GD_STATS(GSV_X)
 #undef GSV_X
         std::optional<int64_t> globalRank;

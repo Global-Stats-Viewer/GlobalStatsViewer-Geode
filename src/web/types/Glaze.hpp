@@ -3,6 +3,7 @@
 #include "Json.hpp"
 
 #include <glaze/json.hpp>
+#include <glaze/util/key_transformers.hpp>
 #include <matjson.hpp>
 
 #include <cstddef>

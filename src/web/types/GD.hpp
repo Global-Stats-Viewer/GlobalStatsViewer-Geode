@@ -2,42 +2,42 @@
 
 #include "Common.hpp"
 
-#define GSV_GD_STATS(X)                                          \
-    X(flags, "flags")                                            \
-    X(stars, "stars")                                            \
-    X(diamonds, "diamonds")                                      \
-    X(secretCoins, "scoins")                                     \
-    X(userCoins, "ucoins")                                       \
-    X(demons, "demons")                                          \
-    X(creatorPoints, "cp")                                       \
-    X(moons, "moons")                                            \
-    X(easyDemonsClassic, "demonsEasyClassic")                    \
-    X(mediumDemonsClassic, "demonsMediumClassic")                \
-    X(hardDemonsClassic, "demonsHardClassic")                    \
-    X(insaneDemonsClassic, "demonsInsaneClassic")                \
-    X(extremeDemonsClassic, "demonsExtremeClassic")              \
-    X(easyDemonsPlatformer, "demonsEasyPlatformer")              \
-    X(mediumDemonsPlatformer, "demonsMediumPlatformer")          \
-    X(hardDemonsPlatformer, "demonsHardPlatformer")              \
-    X(insaneDemonsPlatformer, "demonsInsanePlatformer")          \
-    X(extremeDemonsPlatformer, "demonsExtremePlatformer")        \
-    X(weeklyDemons, "demonsWeekly")                              \
-    X(gauntletDemons, "demonsGauntlet")                          \
-    X(autosClassic, "autosClassic")                              \
-    X(easiesClassic, "easiesClassic")                            \
-    X(normalsClassic, "normalsClassic")                          \
-    X(hardsClassic, "hardsClassic")                              \
-    X(hardersClassic, "hardersClassic")                          \
-    X(insanesClassic, "insanesClassic")                          \
-    X(dailiesClassic, "dailiesClassic")                          \
-    X(gauntletsClassic, "gauntletsClassic")                      \
-    X(autosPlatformer, "autosPlatformer")                        \
-    X(easiesPlatformer, "easiesPlatformer")                      \
-    X(normalsPlatformer, "normalsPlatformer")                    \
-    X(hardsPlatformer, "hardsPlatformer")                        \
-    X(hardersPlatformer, "hardersPlatformer")                    \
-    X(insanesPlatformer, "insanesPlatformer")                    \
-    X(dailiesPlatformer, "dailiesPlatformer")
+#define GSV_GD_STATS(X)         \
+    X(flags)                    \
+    X(stars)                    \
+    X(diamonds)                 \
+    X(scoins)                   \
+    X(ucoins)                   \
+    X(demons)                   \
+    X(cp)                       \
+    X(moons)                    \
+    X(demonsEasyClassic)        \
+    X(demonsMediumClassic)      \
+    X(demonsHardClassic)        \
+    X(demonsInsaneClassic)      \
+    X(demonsExtremeClassic)     \
+    X(demonsEasyPlatformer)     \
+    X(demonsMediumPlatformer)   \
+    X(demonsHardPlatformer)     \
+    X(demonsInsanePlatformer)   \
+    X(demonsExtremePlatformer)  \
+    X(demonsWeekly)             \
+    X(demonsGauntlet)           \
+    X(autosClassic)             \
+    X(easiesClassic)            \
+    X(normalsClassic)           \
+    X(hardsClassic)             \
+    X(hardersClassic)           \
+    X(insanesClassic)           \
+    X(dailiesClassic)           \
+    X(gauntletsClassic)         \
+    X(autosPlatformer)          \
+    X(easiesPlatformer)         \
+    X(normalsPlatformer)        \
+    X(hardsPlatformer)          \
+    X(hardersPlatformer)        \
+    X(insanesPlatformer)        \
+    X(dailiesPlatformer)
 
 namespace gsv::model {
     enum class GDSearchType : uint8_t {
@@ -72,7 +72,7 @@ namespace gsv::model {
 
     struct GDStats {
         int64_t timestampRefreshed = 0;
-#define GSV_X(field, key) int64_t field = 0;
+#define GSV_X(field) int64_t field = 0;
         GSV_GD_STATS(GSV_X)
 #undef GSV_X
     };
@@ -86,14 +86,14 @@ namespace gsv::model {
         std::optional<std::vector<std::vector<std::string>>> discords;
         int64_t pointercrateID = 0;
         std::optional<std::string> pointercrateName;
-        int64_t globalRank = 0;
+        int64_t rankGlobal = 0;
         std::optional<IconSet> iconSet;
         int64_t regionID = 0;
         int64_t countryID = 0;
         int64_t subdivisionID = 0;
-        std::optional<std::string> playerColor;
+        std::optional<std::string> pColor;
         GDStats stats;
-        double refreshedAt = 0;
+        double gsvRefreshedTimestamp = 0;
         GDStatsSource statsSource = GDStatsSource::UL;
         bool gdTracked = false;
         std::optional<std::string> gdFetchedAt;

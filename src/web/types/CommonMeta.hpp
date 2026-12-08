@@ -29,33 +29,6 @@
     "gauntlet_classic", [](auto&& s) -> auto& { return s PATH.gauntlets; }
 
 template <>
-struct glz::meta<gsv::model::DifficultyCounts> {
-    using T = gsv::model::DifficultyCounts;
-    static constexpr auto value = glz::object(
-        GSV_DIFFICULTY_FIELDS(, ""),
-        "na", &T::unrated
-    );
+struct glz::meta<gsv::model::DifficultyCounts> : glz::snake_case {
+    static constexpr auto modify = glz::object("auto", &gsv::model::DifficultyCounts::autos);
 };
-
-template <>
-struct glz::meta<gsv::model::IconSet> {
-    using T = gsv::model::IconSet;
-    static constexpr auto value = glz::object(
-        "flags", &T::flags,
-        "gamemodeID", &T::gamemode,
-        "color1", &T::color1,
-        "color2", &T::color2,
-        "color3", &T::color3,
-        "cubeID", &T::cube,
-        "shipID", &T::ship,
-        "ballID", &T::ball,
-        "ufoID", &T::ufo,
-        "dartID", &T::dart,
-        "robotID", &T::robot,
-        "spiderID", &T::spider,
-        "swingID", &T::swing,
-        "jetpackID", &T::jetpack
-    );
-};
-
-

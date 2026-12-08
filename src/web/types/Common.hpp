@@ -53,19 +53,19 @@ namespace gsv::model {
 
     struct IconSet {
         int32_t flags = 0;
-        int32_t gamemode = 0;
+        int32_t gamemodeID = 0;
         int32_t color1 = 0;
         int32_t color2 = 0;
         int32_t color3 = 0;
-        int32_t cube = 1;
-        int32_t ship = 1;
-        int32_t ball = 1;
-        int32_t ufo = 1;
-        int32_t dart = 1;
-        int32_t robot = 1;
-        int32_t spider = 1;
-        int32_t swing = 1;
-        int32_t jetpack = 1;
+        int32_t cubeID = 1;
+        int32_t shipID = 1;
+        int32_t ballID = 1;
+        int32_t ufoID = 1;
+        int32_t dartID = 1;
+        int32_t robotID = 1;
+        int32_t spiderID = 1;
+        int32_t swingID = 1;
+        int32_t jetpackID = 1;
     };
 
     struct DifficultyCounts {
@@ -80,7 +80,7 @@ namespace gsv::model {
         uint64_t hardDemon = 0;
         uint64_t insaneDemon = 0;
         uint64_t extremeDemon = 0;
-        std::optional<uint64_t> unrated;
+        std::optional<uint64_t> na;
     };
 
     struct GDStatCounts {

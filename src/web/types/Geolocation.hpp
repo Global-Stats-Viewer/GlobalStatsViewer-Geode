@@ -10,7 +10,7 @@ namespace gsv::model {
         std::string m49Code;
         std::optional<std::string> isoAlpha2;
         std::optional<std::string> isoAlpha3;
-        std::optional<std::string> parentM49Code;
+        std::optional<std::string> parent;
         bool island = false;
         bool restricted = false;
     };
@@ -53,7 +53,7 @@ namespace gsv::model {
         std::string name;
         std::string m49Code;
         std::optional<std::string> ulGeographic;
-        std::vector<std::string> subregionM49Codes;
+        std::vector<std::string> allSubregionM49Codes;
         std::optional<int64_t> primarySubregionM49Code;
         bool island = false;
         bool restricted = false;
