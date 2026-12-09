@@ -3,23 +3,49 @@
 #include <Geode/cocos/base_nodes/CCNode.h>
 #include <Geode/cocos/cocoa/CCGeometry.h>
 
+#include <cstdint>
+
 using namespace geode::prelude;
 
 namespace gsv::model {
-    struct ProfileHeader;
+    enum class LeaderboardSection : uint8_t;
+    struct ProfileOverview;
 };
 
 namespace gsv::ui {
     class StatsMenuBase : public CCNode {
+    private:
+        model::LeaderboardSection m_sectionType;
+
     protected:
-        bool init(CCSize const& size);
+        void loadMode(model::LeaderboardSection mode);
+
+        virtual void setupOverall() = 0;
+        virtual void setupClassic() = 0;
+        virtual void setupPlat() = 0;
+
+        bool init(model::LeaderboardSection mode, CCSize const& size);
+
+    public:
+        void setMode(model::LeaderboardSection mode);
+
+        model::LeaderboardSection getMode() const noexcept;
     };
 
     class StatsMenuOverall : public StatsMenuBase {
+    private:
+        model::ProfileOverview const* m_profile;
+
+        CCNode* createScoreFrame(CCSize const& size, model::LeaderboardSection mode);
+
     protected:
-        bool init(model::ProfileHeader const* profile, CCSize const& size);
+        void setupOverall() override;
+        void setupClassic() override;
+        void setupPlat() override;
+
+        bool init(model::ProfileOverview const* profile, model::LeaderboardSection mode, CCSize const& size);
 
     public:
-        static StatsMenuOverall* create(model::ProfileHeader const* profile, CCSize const& size);
+        static StatsMenuOverall* create(model::ProfileOverview const* profile, model::LeaderboardSection mode, CCSize const& size);
     };
 };

@@ -75,6 +75,8 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
         },
     };
 
+    m_tabs.reserve(tabs.size());
+
     for (auto& t : tabs) {
         auto spr = GeodeTabSprite::create(t.sprite, std::move(t.text), 225.0f);
         m_tabs[t.section] = spr;
@@ -92,8 +94,6 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
     };
 
     tabMenu->updateLayout();
-
-    loadTab(model::LeaderboardSection::Overall);
 
     auto playerNode = CCNode::create();
     playerNode->setID("player-info-container");
@@ -113,7 +113,7 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
 
     m_mainLayer->addChildAtPosition(playerNode, Anchor::Top, { 0.0f, -37.5f });
 
-    auto playerIcon = createPlayerIconFromScore(score);
+    auto playerIcon = createPlayerIcon(score, header->gdIcons);
 
     cue::rescaleToMatch(playerIcon, playerNode->getContentHeight() - 10.0f);
 
@@ -135,13 +135,13 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
 
     auto size = playerNode->getContentHeight() - 10.0f;
 
-    static constexpr auto COUNTRY_FALLBACK = "https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/xx.png";
+    static constexpr auto COUNTRY_FALLBACK = "https://globalstatsviewer.com/assets/flags/badges/xx.png";
 
     auto const createCountryBadge = [countryMenu, size](std::optional<model::Country> const& country) -> cw::WebSprite* {
         if (country.has_value()) {
             auto badge = cw::WebSprite::create({ size, size });
 
-            badge->load(fmt::format("https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/{}.png", string::toLower(country->isoAlpha2.value_or("xx"))), [badge, size](Result<ByteSpan> res) {
+            badge->load(fmt::format("https://globalstatsviewer.com/assets/flags/badges/{}.png", string::toLower(country->isoAlpha2.value_or("xx"))), [badge, size](Result<ByteSpan> res) {
                 if (res.isErr()) badge->load(COUNTRY_FALLBACK, [badge](auto) { badge->cancelLoad(); });
             });
 
@@ -168,7 +168,7 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
     countryMenu->updateLayout();
 
     auto statsTabMenu = createMenu(
-        { paddedWidth - 125.0f, 40.0f },
+        { paddedWidth - 115.0f, 40.0f },
         {},
         Anchor::BottomLeft,
         { PADDING_X / 2.0f, 10.0f }
@@ -207,6 +207,16 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
             "GSV_created.png"_spr,
             ProfileTabs::Created,
         },
+        StatsMenuTabData{
+            "compare-btn",
+            "GSV_compare.png"_spr,
+            ProfileTabs::Compare,
+        },
+        StatsMenuTabData{
+            "history-btn",
+            "GSV_history.png"_spr,
+            ProfileTabs::History,
+        },
     };
 
     auto const createSpr = [](ZStringView icon, bool on) {
@@ -216,13 +226,20 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
         return spr;
     };
 
+    m_statTabs.reserve(statsTabs.size());
+
     for (auto& tab : statsTabs) {
         auto btn = Toggler::create(
             createSpr(tab.icon, false),
-            createSpr(tab.icon, true)
+            createSpr(tab.icon, true),
+            [this, type = tab.tab](Toggler* sender, bool toggled) {
+                if (toggled) loadStatTab(type);
+            }
         );
         btn->setID(std::move(tab.id));
-        btn->setScaleMultiplier(1.25f);
+        btn->setScaleMultiplier(1.125f);
+
+        m_statTabs[tab.tab] = btn;
 
         statsTabMenu->addChild(btn);
     };
@@ -230,7 +247,7 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
     statsTabMenu->updateLayout();
 
     auto linksMenu = createMenu(
-        { 115.0f, 40.0f },
+        { 105.0f, 40.0f },
         { 1.0f, 0.0f },
         Anchor::BottomRight,
         { -(PADDING_X / 2.0f), 10.0f }
@@ -269,29 +286,35 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
             std::move(linkBtn.callback)
         );
         btn->setID(std::move(linkBtn.id));
-        btn->setScaleMultiplier(1.25f);
+        btn->setScaleMultiplier(1.125f);
 
         linksMenu->addChild(btn);
     };
 
     linksMenu->updateLayout();
 
-    auto overviewRow = createMenu(
+    m_overviewRow = createMenu(
         { paddedWidth, 18.75f },
         { 0.5f, 1.0f },
         Anchor::Top,
         { 0.0f, -72.5f }
     );
-    overviewRow->getParent()->setID("stats-overview-container");
-    overviewRow->getLayout<SimpleAxisLayout>()->setGap(2.5f);
+    m_overviewRow->getParent()->setID("stats-overview-container");
+    m_overviewRow->getLayout<SimpleAxisLayout>()->setGap(2.5f);
 
     m_overviewTask.spawn(
         API::get().getProfileOverview(model::ProfileID::gd(score->m_accountID)),
-        [this, overviewRow](APIResult<model::ProfileOverview> res) {
+        [this, paddedWidth](APIResult<model::ProfileOverview> res) {
             if (res.isErr()) return log::error("{}", res.unwrapErr().toString());
 
-            auto const data = std::move(res).unwrap();
-            auto const& ov = data.overviewData.gd;
+            m_profile = std::move(res).unwrap();
+            auto const& ov = m_profile.overviewData.gd;
+
+            // TODO: this is just a test..!
+            m_statMenuTest = StatsMenuOverall::create(&m_profile, m_tab, { paddedWidth, 110.0f });
+            m_statMenuTest->setMode(m_tab);
+
+            m_mainLayer->addChildAtPosition(m_statMenuTest, Anchor::Center, { 0.0f, -20.0f });
 
             struct OverviewCellData {
                 uint64_t amount;
@@ -320,7 +343,7 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
                     model::LeaderboardStat::Diamonds,
                 },
                 OverviewCellData{
-                    data.overviewData.demonsTotal.value_or(0),
+                    m_profile.overviewData.demonsTotal.value_or(0),
                     model::LeaderboardStat::TotalDemons,
                 },
                 OverviewCellData{
@@ -337,9 +360,14 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
                 },
             };
 
-            for (auto const& data : ovCells) overviewRow->addChild(StatsNode::create(data.amount, data.type, { 45.0f, overviewRow->getContentHeight() }));
+            for (auto const& data : ovCells) {
+                auto cell = StatsNode::create(data.amount, data.type, { 45.0f, m_overviewRow->getContentHeight() });
 
-            overviewRow->updateLayout();
+                m_overviewRow->addChild(cell);
+                m_overviewCells.emplace_back(cell);
+            };
+
+            toggleOverviewCells(m_tab);
         }
     );
 
@@ -351,6 +379,9 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
     // auto menus = std::array{
     //     StatsMenuData{},
     // };
+
+    loadTab(model::LeaderboardSection::Overall);
+    loadStatTab(ProfileTabs::Overview);
 
     return true;
 }
@@ -375,7 +406,7 @@ CCNode* StatsOverviewPage::createMenu(CCSize const& size, CCPoint const& anchorP
 
     auto menuLayout = cw::layout::createRow()
                           ->setMainAxisAlignment(MainAxisAlignment::Even)
-                          ->setMainAxisScaling(AxisScaling::Scale)
+                          ->setMainAxisScaling(AxisScaling::None)
                           ->setCrossAxisScaling(AxisScaling::None)
                           ->setMinRelativeScale(0.475f);
 
@@ -392,7 +423,29 @@ CCNode* StatsOverviewPage::createMenu(CCSize const& size, CCPoint const& anchorP
 
 void StatsOverviewPage::loadTab(model::LeaderboardSection type) {
     m_tab = type;
+
     for (auto const& [section, spr] : m_tabs) spr->select(type == section);
+    // m_statMenus[m_statTab]->setMode(type);
+
+    toggleOverviewCells(type);
+}
+
+void StatsOverviewPage::loadStatTab(ProfileTabs type) {
+    m_statTab = type;
+
+    for (auto& [section, toggler] : m_statTabs) {
+        if (type != section) toggler->setToggled(false, true);
+        if (type == section && !toggler->isToggled()) toggler->setToggled(true);
+
+        toggler->setEnabled(!toggler->isToggled());
+    };
+}
+
+void StatsOverviewPage::toggleOverviewCells(model::LeaderboardSection type) {
+    for (auto& cell : m_overviewCells) cell->toggleForMode(type);
+    m_overviewRow->updateLayout();
+
+    if (m_statMenuTest) m_statMenuTest->setMode(type);
 }
 
 void StatsOverviewPage::onEnter() {
@@ -424,7 +477,7 @@ StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, model::ProfileH
     return nullptr;
 }
 
-std::optional<ZStringView> StatsNode::getSprite(model::LeaderboardStat type) {
+std::optional<ZStringView> StatsNode::getSprite(model::LeaderboardStat type) noexcept {
     switch (type) {
         default: return std::nullopt;
 
@@ -441,6 +494,8 @@ std::optional<ZStringView> StatsNode::getSprite(model::LeaderboardStat type) {
 }
 
 bool StatsNode::init(uint64_t amount, model::LeaderboardStat type, CCSize const& size) {
+    m_type = type;
+
     if (!CCNode::init()) return false;
 
     setContentSize(size);
@@ -480,6 +535,24 @@ bool StatsNode::init(uint64_t amount, model::LeaderboardStat type, CCSize const&
     node->updateLayout();
 
     return true;
+}
+
+void StatsNode::toggleForMode(model::LeaderboardSection type) {
+    static std::unordered_map<model::LeaderboardStat, model::LeaderboardSection> const types{
+        { model::LeaderboardStat::Stars, model::LeaderboardSection::Classic },
+        { model::LeaderboardStat::Moons, model::LeaderboardSection::Platformer },
+        { model::LeaderboardStat::SecretCoins, model::LeaderboardSection::Overall },
+        { model::LeaderboardStat::UserCoins, model::LeaderboardSection::Overall },
+        { model::LeaderboardStat::Diamonds, model::LeaderboardSection::Overall },
+        { model::LeaderboardStat::TotalDemons, model::LeaderboardSection::Overall },
+        { model::LeaderboardStat::Dailies, model::LeaderboardSection::Classic },
+        { model::LeaderboardStat::Weeklies, model::LeaderboardSection::Classic },
+        { model::LeaderboardStat::Gauntlets, model::LeaderboardSection::Classic },
+    };
+
+    if (auto const it = types.find(m_type); it != types.end()) return setVisible((type == model::LeaderboardSection::Overall || it->second == model::LeaderboardSection::Overall) || it->second == type);
+
+    setVisible(false);
 }
 
 StatsNode* StatsNode::create(uint64_t amount, model::LeaderboardStat type, CCSize const& size) {
