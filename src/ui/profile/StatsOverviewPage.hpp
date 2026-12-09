@@ -44,8 +44,6 @@ namespace gsv::ui {
     private:
         srv::ProfileOverview m_profile;
 
-        StatsMenuBase* m_statMenuTest = nullptr;
-
         LeaderboardSection m_tab;
         ProfileTabs m_statTab;
 
@@ -61,6 +59,8 @@ namespace gsv::ui {
 
     protected:
         CCNode* createMenu(CCSize const& size, CCPoint const& anchorPoint, Anchor anchorPos, CCPoint const& anchorOffset = {});
+
+        void addStatsMenu(ProfileTabs type, StatsMenuBase* menu);
 
         void loadTab(LeaderboardSection type);
         void loadStatTab(ProfileTabs type);

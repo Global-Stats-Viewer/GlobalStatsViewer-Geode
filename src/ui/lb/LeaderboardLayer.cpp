@@ -61,7 +61,7 @@ bool LeaderboardLayer::init() {
         std::string id;
         ZStringView sprite;
         std::string text;
-        LeaderboardSection section;
+        LeaderboardSection mode;
     };
 
     auto tabs = std::array{
@@ -95,11 +95,11 @@ bool LeaderboardLayer::init() {
 
     for (auto& t : tabs) {
         auto spr = GeodeTabSprite::create(t.sprite, std::move(t.text), 100.0f);
-        m_tabs[t.section] = spr;
+        m_tabs[t.mode] = spr;
 
         auto tab = Button::createWithNode(
             spr,
-            [this, type = t.section](auto) {
+            [this, type = t.mode](auto) {
                 if (type != m_tab) loadTab(type);
             }
         );
@@ -118,7 +118,7 @@ bool LeaderboardLayer::init() {
 
 void LeaderboardLayer::loadTab(LeaderboardSection type) {
     m_tab = type;
-    for (auto const& [section, spr] : m_tabs) spr->select(type == section);
+    for (auto const& [mode, spr] : m_tabs) spr->select(type == mode);
 }
 
 void LeaderboardLayer::keyBackClicked() {
