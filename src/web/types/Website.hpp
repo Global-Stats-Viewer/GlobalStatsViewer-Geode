@@ -79,7 +79,6 @@ namespace gsv::model {
         bool eligible = false;
     };
 
-    // stats is the user's full account row plus derived values, keyed like DiscordRole::requirements
     struct QualifyingDiscordRoles {
         std::vector<QualifyingDiscordRole> roles;
         matjson::Value stats;

@@ -44,7 +44,6 @@ namespace gsv::model {
 }
 
 namespace gsv::model {
-    // request body field: std::nullopt = leave unchanged, std::optional<T>{} = clear
     template <class T>
     using Patch = std::optional<std::optional<T>>;
 }

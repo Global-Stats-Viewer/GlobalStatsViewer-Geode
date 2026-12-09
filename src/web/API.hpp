@@ -127,7 +127,7 @@ namespace gsv {
 
         arc::Future<APIResult<model::UserSearchPage>> searchUsers(model::UserSearchRequest const& request);
 
-        // logged-in user; untested against the live API
+        // login required for these ones
         arc::Future<APIResult<model::AccountInfo>> identify(bool fresh = false);
         arc::Future<APIResult<model::PermissionLevelResult>> getPermissionLevel();
         arc::Future<APIResult<model::LinkedAccounts>> getLinkedAccounts(bool fresh = false);

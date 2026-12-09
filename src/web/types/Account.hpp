@@ -63,7 +63,6 @@ namespace gsv::model {
         std::optional<std::string> gdID;
     };
 
-    // status false with HTTP 200 means the account was already linked; conflicts (409) and lookup failures are errors
     struct LinkResult {
         bool status = false;
         std::string message;
@@ -126,8 +125,6 @@ namespace gsv::model {
         Socials socials;
     };
 
-    // replaces the whole profile: std::nullopt clears a field (username resets to "User<id>"),
-    // except the Patch location fields, which are left unchanged when std::nullopt
     struct UpdateProfileRequest {
         std::optional<std::string> username;
         std::optional<std::string> bio;
@@ -153,7 +150,6 @@ namespace gsv::model {
         ProfileUpdateContent content;
     };
 
-    // only the settings that are set are changed
     struct UpdateSettingsRequest {
         UserSettings newSettings;
     };
@@ -399,7 +395,6 @@ namespace gsv::model {
         bool valid = true;
     };
 
-    // fields marked full are only present when the request was not minimal
     struct UserSearchResult {
         int64_t id = 0;
         std::string username;

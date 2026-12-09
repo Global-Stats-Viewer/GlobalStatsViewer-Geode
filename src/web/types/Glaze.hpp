@@ -31,7 +31,6 @@ namespace gsv::model::json {
     template <class T>
     struct IsOptional<std::optional<T>> : std::true_type {};
 
-    // number or numeric string
     template <class T>
     struct NumStrRef {
         static constexpr bool glaze_wrapper = true;
@@ -44,7 +43,6 @@ namespace gsv::model::json {
         return [](auto&& self) { return NumStrRef<std::remove_cvref_t<decltype(self.*Member)>>{self.*Member}; };
     }
 
-    // matjson::Value or std::optional<matjson::Value>
     template <class T>
     struct RawRef {
         static constexpr bool glaze_wrapper = true;
@@ -62,7 +60,6 @@ namespace gsv::model::json {
         std::optional<T> value;
     };
 
-    // array that skips empty entries
     template <class T>
     struct SkipEmptyRef {
         static constexpr bool glaze_wrapper = true;
@@ -75,7 +72,6 @@ namespace gsv::model::json {
         return [](auto&& self) { return SkipEmptyRef<typename std::remove_cvref_t<decltype(self.*Member)>::value_type>{self.*Member}; };
     }
 
-    // members of T read from a nested JSON object
     template <class T, int Tag = 0>
     struct Nested {
         T& self;
@@ -86,7 +82,6 @@ namespace gsv::model::json {
         return [](auto&& self) { return Nested<std::remove_cvref_t<decltype(self)>, Tag>{self}; };
     }
 
-    // request bodies write std::nullopt as null; types whose meta derives from OmitNull leave nullopt members out
     struct OmitNull {
         template <class V>
         static constexpr bool skip_if(V&& value, std::string_view, glz::meta_context const&) {
@@ -146,6 +141,7 @@ struct glz::from<glz::JSON, E> {
     }
 };
 
+// template spam but it's not as evil as matjson templates
 template <class T>
 struct glz::from<glz::JSON, gsv::model::json::NumStrRef<T>> {
     template <auto Opts>

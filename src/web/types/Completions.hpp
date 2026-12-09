@@ -175,7 +175,6 @@ namespace gsv::model {
         std::vector<PrivateCompletion> content;
     };
 
-    // every field is written; std::nullopt clears it
     struct CompletionUpdate {
         int64_t id = 0;
         std::optional<int64_t> attempts;
@@ -208,7 +207,6 @@ namespace gsv::model {
         std::optional<int32_t> sheetOpinion;
     };
 
-    // placed is in order: index 0 gets custom position 1; notPlaced completions lose their position and opinions
     struct CustomPositions {
         std::vector<CompletionRef> notPlaced;
         std::vector<PlacedCompletion> placed;
@@ -225,13 +223,11 @@ namespace gsv::model {
         std::optional<int32_t> sheet;
     };
 
-    // each list hardest first; opinions must not get harder further down the list
     struct UpdateDiffOpinionsRequest {
         std::vector<DiffOpinion> classic;
         std::vector<DiffOpinion> platformer;
     };
 
-    // save file level entry; unset fields are left out
     struct SaveFileLevel {
         int64_t id = 0;
         std::optional<int32_t> percentage;
@@ -279,7 +275,6 @@ namespace gsv::model {
         }};
     };
 
-    // empty filters include everything
     struct SpreadsheetRequest {
         SpreadsheetSort sortBy = SpreadsheetSort::Name;
         SortOrder sortOrder = SortOrder::Ascending;
@@ -316,7 +311,6 @@ namespace gsv::model {
         double platformer = 0;
     };
 
-    // empty when the account could not be refreshed (e.g. banned)
     struct RefreshData {
         std::optional<StatCounts> gdStats;
         std::optional<RefreshIssues> issues;
