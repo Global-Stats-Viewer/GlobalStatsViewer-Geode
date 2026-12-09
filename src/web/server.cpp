@@ -49,7 +49,7 @@ arc::Future<srv::APIResult<srv::Leaderboard>> srv::req::getLeaderboards(
     auto req = baseRequest();
     if (search.has_value()) req.param("search", std::move(*search));
 
-    req.param("page", std::max(page, (uint64_t)1));
+    req.param("page", std::max(page, (size_t)1));
     req.param("per_page", 20);
     req.param("section", (uint8_t)section);
     req.param("leaderboard_ids", std::move(leaderboardIDs).value_or("0"));

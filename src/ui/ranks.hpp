@@ -12,5 +12,5 @@ namespace gsv::ui {
         std::optional<uint8_t> sparkles;
     };
 
-    std::optional<std::reference_wrapper<RankObject>> getDataForRank(uint64_t rank);
+    std::optional<std::reference_wrapper<const RankObject>> getDataForRank(uint64_t rank);
 };

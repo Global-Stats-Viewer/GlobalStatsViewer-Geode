@@ -151,7 +151,7 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
     auto inner = CCNode::create();
     inner->setID("inner-container");
     inner->setAnchorPoint({ 0.5f, 0.5f });
-    inner->setContentSize({ 225.0f, overContainer->getContentHeight() - 40.0f });
+    inner->setContentSize({ 225.0f, overContainer->getContentHeight() - 45.0f });
 
     overContainer->addChildAtPosition(inner, Anchor::Center, { 0.0f, -10.0f });
 
@@ -181,30 +181,47 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
 
         auto const& level = m_profile->levelData.find(cw::fmtNum(*hardest))->second;
 
-        auto labelLayout = cw::layout::createRow(2.5f);
+        auto labelLayout = cw::layout::createRow(2.5f)
+                               ->setMainAxisScaling(AxisScaling::None);
 
         auto labelContainer = CCNode::create();
         labelContainer->setID("label-container");
         labelContainer->setAnchorPoint({ 0.5f, 0.0f });
+        labelContainer->setContentWidth(inner->getContentWidth() - 12.5f);
         labelContainer->setLayout(labelLayout);
 
         inner->addChildAtPosition(labelContainer, Anchor::Bottom, { 0.0f, 1.25f });
 
+        static constexpr auto getRealDiff = [](uint8_t gsvDiff) {
+            if (gsvDiff == 10) return GJDifficulty::Demon;
+            if (gsvDiff >= 8) gsvDiff--;
+
+            return (GJDifficulty)(gsvDiff - 1);
+        };
+
+        auto hardestIcon = GJDifficultySprite::create((int)getRealDiff(level.diff), GJDifficultyName::Short);
+        hardestIcon->updateFeatureState((GJFeatureState)level.rating);
+
+        cue::rescaleToMatch(hardestIcon, 25.0f);
+
         auto hardestLabel = Label::create(fmt::format("Hardest: {} ", level.levelName), cw::font::geode::bold);
         hardestLabel->setID("hardest-label");
         hardestLabel->setAnchorPoint({ 0.5f, 0.0f });
-        hardestLabel->setLimitLabelWidth(inner->getContentWidth() - 12.5f);
+        hardestLabel->setLimitLabelWidth(labelContainer->getContentWidth() - hardestIcon->getScaledContentWidth() - 2.5f);
 
         labelContainer->addChild(hardestLabel);
-
-        // TODO: fix this lol
-        auto hardestIcon = GJDifficultySprite::create(level.diff, GJDifficultyName::Short);
-
-        cue::rescaleToMatch(hardestIcon, 20.0f);
-
         labelContainer->addChild(hardestIcon);
 
         labelContainer->updateLayout();
+
+        auto levelPtsLabel = Label::create(fmt::format("{} Points", level.points), cw::font::geode::mono);
+        levelPtsLabel->setID("level-points-label");
+        levelPtsLabel->setAnchorPoint({ 0.5f, 0.0f });
+        levelPtsLabel->setScale(0.625f);
+        levelPtsLabel->setOpacity(225);
+        levelPtsLabel->setColor(cw::colors::gray);
+
+        overContainer->addChildAtPosition(levelPtsLabel, Anchor::Bottom, { 0.0f, 5.0f });
     };
 
     uint64_t points = [this, mode]() {
@@ -240,15 +257,17 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
     inner->addChildAtPosition(rankLabel, Anchor::TopLeft, { 1.25f, -20.0f });
 
     if (auto data = getDataForRank(rank); data.has_value()) {
-        auto sprite = (*data).get().sprite;
+        auto const& obj = (*data).get();
 
-        auto rankIcon = CCSprite::createWithSpriteFrameName(sprite.c_str());
-        rankIcon->setID("rank-icon");
-        rankIcon->setAnchorPoint({ 1.0f, 0.5f });
+        rankLabel->setColor(obj.color);
 
-        cue::rescaleToMatch(rankIcon, 75.0f);
+        auto rankTrophy = CCSprite::createWithSpriteFrameName(obj.sprite.c_str());
+        rankTrophy->setID("rank-icon");
+        rankTrophy->setAnchorPoint({ 1.0f, 0.5f });
 
-        inner->addChildAtPosition(rankIcon, Anchor::TopRight, { -1.25f, -17.5f });
+        cue::rescaleToMatch(rankTrophy, 75.0f);
+
+        inner->addChildAtPosition(rankTrophy, Anchor::TopRight, { -1.25f, -20.0f });
     };
 
     return frame;
