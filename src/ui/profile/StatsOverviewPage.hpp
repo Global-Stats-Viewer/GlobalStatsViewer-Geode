@@ -2,18 +2,12 @@
 
 #include "StatsMenus.hpp"
 
-#include <web/server.hpp>
-#include <web/Profile.hpp>
+#include <web/API.hpp>
 
 #include <Geode/ui/Style.hpp>
 #include <Geode/ui/Toggler.hpp>
 
 using namespace geode::prelude;
-
-namespace gsv {
-    enum class LeaderboardSection : uint8_t;
-    enum class FilterType : uint8_t;
-};
 
 namespace gsv::ui {
     enum class ProfileTabs : uint8_t {
@@ -27,51 +21,51 @@ namespace gsv::ui {
     };
 
     class StatsNode : public CCNode {
-        FilterType m_type;
+        model::LeaderboardStat m_type;
 
     protected:
-        std::optional<ZStringView> getSprite(FilterType type) noexcept;
+        std::optional<ZStringView> getSprite(model::LeaderboardStat type) noexcept;
 
-        bool init(uint64_t amount, FilterType type, CCSize const& size);
+        bool init(uint64_t amount, model::LeaderboardStat type, CCSize const& size);
 
     public:
-        static StatsNode* create(uint64_t amount, FilterType type, CCSize const& size);
+        static StatsNode* create(uint64_t amount, model::LeaderboardStat type, CCSize const& size);
 
-        void toggleForMode(LeaderboardSection type);
+        void toggleForMode(model::LeaderboardSection type);
     };
 
     class StatsOverviewPage : public Popup {
     private:
-        srv::ProfileOverview m_profile;
+        model::ProfileOverview m_profile;
 
         StatsMenuBase* m_statMenuTest = nullptr;
 
-        LeaderboardSection m_tab;
+        model::LeaderboardSection m_tab;
         ProfileTabs m_statTab;
 
-        std::unordered_map<LeaderboardSection, Ref<GeodeTabSprite>> m_tabs;
+        std::unordered_map<model::LeaderboardSection, Ref<GeodeTabSprite>> m_tabs;
 
         std::unordered_map<ProfileTabs, Ref<Toggler>> m_statTabs;
         std::unordered_map<ProfileTabs, Ref<StatsMenuBase>> m_statMenus;
 
         // for the top bar with all the stats
-        async::TaskHolder<srv::APIResult<srv::ProfileOverview>> m_overviewTask;
+        async::TaskHolder<APIResult<model::ProfileOverview>> m_overviewTask;
         asp::SmallVec<Ref<StatsNode>, 9> m_overviewCells;
         CCNode* m_overviewRow;
 
     protected:
         CCNode* createMenu(CCSize const& size, CCPoint const& anchorPoint, Anchor anchorPos, CCPoint const& anchorOffset = {});
 
-        void loadTab(LeaderboardSection type);
+        void loadTab(model::LeaderboardSection type);
         void loadStatTab(ProfileTabs type);
 
-        void toggleOverviewCells(LeaderboardSection type);
+        void toggleOverviewCells(model::LeaderboardSection type);
 
         void onEnter() override;
 
-        bool init(GJUserScore* score, srv::ProfileHeader const* header);
+        bool init(GJUserScore* score, model::ProfileHeader const* header);
 
     public:
-        static StatsOverviewPage* create(GJUserScore* score, srv::ProfileHeader const* header);
+        static StatsOverviewPage* create(GJUserScore* score, model::ProfileHeader const* header);
     };
 };
