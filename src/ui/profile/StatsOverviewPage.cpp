@@ -4,10 +4,7 @@
 
 #include <gsv.hpp>
 
-#include <web/Countries.hpp>
-#include <web/Leaderboard.hpp>
-#include <web/Profile.hpp>
-#include <web/Enums.hpp>
+#include <web/API.hpp>
 
 #include <rhatt/ui/utils.hpp>
 #include <rhatt/ui/layout.hpp>
@@ -26,7 +23,7 @@ using namespace gsv::prelude;
 static constexpr auto PADDING_X = 17.5f;
 static constexpr ccColor3B NINESLICE_BROWN{ 104, 58, 35 };
 
-bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* header) {
+bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* header) {
     if (!Popup::init({ 455.0f, 270.0f })) return false;
 
     setID("stats-overview"_spr);
@@ -54,7 +51,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
         std::string id;
         ZStringView sprite;
         std::string text;
-        LeaderboardSection mode;
+        model::LeaderboardSection section;
     };
 
     auto tabs = std::array{
@@ -62,19 +59,19 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
             "overall-stats-btn",
             "particle_213_001.png",
             "Overall",
-            LeaderboardSection::Overall,
+            model::LeaderboardSection::Overall,
         },
         TabData{
             "classic-btn",
             "particle_214_001.png",
             "Classic",
-            LeaderboardSection::Classic,
+            model::LeaderboardSection::Classic,
         },
         TabData{
             "platformer-btn",
             "particle_221_001.png",
             "Platformer",
-            LeaderboardSection::Platformer,
+            model::LeaderboardSection::Platformer,
         },
     };
 
@@ -116,7 +113,7 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     m_mainLayer->addChildAtPosition(playerNode, Anchor::Top, { 0.0f, -37.5f });
 
-    auto playerIcon = createPlayerIcon(score, header->icons);
+    auto playerIcon = createPlayerIcon(score, header->gdIcons);
 
     cue::rescaleToMatch(playerIcon, playerNode->getContentHeight() - 10.0f);
 
@@ -140,11 +137,11 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
 
     static constexpr auto COUNTRY_FALLBACK = "https://globalstatsviewer.com/assets/flags/badges/xx.png";
 
-    auto const createCountryBadge = [countryMenu, size](std::optional<Country> const& country) -> cw::WebSprite* {
+    auto const createCountryBadge = [countryMenu, size](std::optional<model::Country> const& country) -> cw::WebSprite* {
         if (country.has_value()) {
             auto badge = cw::WebSprite::create({ size, size });
 
-            badge->load(fmt::format("https://globalstatsviewer.com/assets/flags/badges/{}.png", string::toLower(country->isoAlpha2)), [badge, size](Result<ByteSpan> res) {
+            badge->load(fmt::format("https://globalstatsviewer.com/assets/flags/badges/{}.png", string::toLower(country->isoAlpha2.value_or("xx"))), [badge, size](Result<ByteSpan> res) {
                 if (res.isErr()) badge->load(COUNTRY_FALLBACK, [badge](auto) { badge->cancelLoad(); });
             });
 
@@ -155,8 +152,8 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
         return nullptr;
     };
 
-    createCountryBadge(header->locationData.country1);
-    createCountryBadge(header->locationData.country2);
+    createCountryBadge(header->locationData.country);
+    createCountryBadge(header->locationData.country_2);
 
     if (header->locationData.subdivision.has_value()) {
         auto badge = cw::WebSprite::create({ size, size });
@@ -268,28 +265,8 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
                     "Would you like to <cc>view this profile page</c> on the GSV website?",
                     "No",
                     "Yes",
-                    [this, header](auto, bool ok) {
-                        static constexpr auto getGamemode = [](LeaderboardSection gm) -> std::string_view {
-                            switch (gm) {
-                                default: return "overall";
-
-                                case LeaderboardSection::Classic: return "classic";
-                                case LeaderboardSection::Platformer: return "platformer";
-                            };
-                        };
-
-                        static constexpr auto getTab = [](ProfileTabs tab) -> std::string_view {
-                            switch (tab) {
-                                default: return "overview";
-
-                                case ProfileTabs::Completions: return "completions";
-                                case ProfileTabs::Opinions: return "opinions";
-                                case ProfileTabs::Created: return "created";
-                                case ProfileTabs::Compare: return "compare";
-                            };
-                        };
-
-                        if (ok) web::openLinkInBrowser(fmt::format("https://globalstatsviewer.com/users/{}?gamemode={}&tab={}", header->info.id, getGamemode(m_tab), getTab(m_statTab)));
+                    [header](auto, bool ok) {
+                        if (ok) web::openLinkInBrowser(fmt::format("https://globalstatsviewer.com/users/{}", header->playerInfo.id));
                     }
                 );
             },
@@ -326,68 +303,60 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
     m_overviewRow->getLayout<SimpleAxisLayout>()->setGap(2.5f);
 
     m_overviewTask.spawn(
-        srv::req::getProfileOverview(score->m_accountID),
-        [this, paddedWidth](srv::APIResult<srv::ProfileOverview> res) {
-            if (res.isErr()) return log::error("{}", res.unwrapErr().detail[0].message);
+        API::get().getProfileOverview(model::ProfileID::gd(score->m_accountID)),
+        [this, paddedWidth](APIResult<model::ProfileOverview> res) {
+            if (res.isErr()) return log::error("{}", res.unwrapErr().toString());
 
             m_profile = std::move(res).unwrap();
-            auto const& ov = m_profile.overview;
+            auto const& ov = m_profile.overviewData.gd;
 
-            struct StatsMenuData {
-                ProfileTabs tab;
-                StatsMenuBase* node;
-            };
-
-            auto menus = std::array{
-                StatsMenuData{
-                    ProfileTabs::Overview,
-                    StatsMenuOverall::create(&m_profile, m_tab, { paddedWidth, 110.0f }),
-                }
-            };
+            // TODO: this is just a test..!
+            m_statMenuTest = StatsMenuOverall::create(&m_profile, m_tab, { paddedWidth, 110.0f });
+            m_statMenuTest->setMode(m_tab);
 
             for (auto const& menu : menus) addStatsMenu(menu.tab, menu.node);
 
             struct OverviewCellData {
                 uint64_t amount;
-                FilterType type;
+                model::LeaderboardStat type;
             };
 
             auto const ovCells = std::array{
                 OverviewCellData{
                     ov.stars,
-                    FilterType::Stars,
+                    model::LeaderboardStat::Stars,
                 },
                 OverviewCellData{
                     ov.moons,
-                    FilterType::Moons,
+                    model::LeaderboardStat::Moons,
                 },
                 OverviewCellData{
                     ov.secretCoins,
-                    FilterType::SCoins,
+                    model::LeaderboardStat::SecretCoins,
                 },
                 OverviewCellData{
                     ov.userCoins,
-                    FilterType::UCoins,
+                    model::LeaderboardStat::UserCoins,
                 },
                 OverviewCellData{
                     ov.diamonds,
-                    FilterType::Diamonds,
+                    model::LeaderboardStat::Diamonds,
                 },
                 OverviewCellData{
-                    ov.totalDemons,
-                    FilterType::TotalDemons,
+                    m_profile.overviewData.demonsTotal.value_or(0),
+                    model::LeaderboardStat::TotalDemons,
                 },
                 OverviewCellData{
                     ov.dailies,
-                    FilterType::Dailies,
+                    model::LeaderboardStat::Dailies,
                 },
                 OverviewCellData{
                     ov.weeklyDemons,
-                    FilterType::Weeklies,
+                    model::LeaderboardStat::Weeklies,
                 },
                 OverviewCellData{
-                    ov.gauntletClassics + ov.gauntletDemons,
-                    FilterType::Gauntlets,
+                    ov.gauntlets + ov.gauntletDemons,
+                    model::LeaderboardStat::Gauntlets,
                 },
             };
 
@@ -402,7 +371,16 @@ bool StatsOverviewPage::init(GJUserScore* score, srv::ProfileHeader const* heade
         }
     );
 
-    loadTab(LeaderboardSection::Overall);
+    // struct StatsMenuData {
+    //     ProfileTabs tab;
+    //     StatsMenuBase* menu;
+    // };
+
+    // auto menus = std::array{
+    //     StatsMenuData{},
+    // };
+
+    loadTab(model::LeaderboardSection::Overall);
     loadStatTab(ProfileTabs::Overview);
 
     return true;
@@ -443,12 +421,7 @@ CCNode* StatsOverviewPage::createMenu(CCSize const& size, CCPoint const& anchorP
     return menu;
 }
 
-void StatsOverviewPage::addStatsMenu(ProfileTabs type, StatsMenuBase* menu) {
-    m_mainLayer->addChildAtPosition(menu, Anchor::Center, { 0.0f, -20.0f });
-    m_statMenus[type] = menu;
-}
-
-void StatsOverviewPage::loadTab(LeaderboardSection type) {
+void StatsOverviewPage::loadTab(model::LeaderboardSection type) {
     m_tab = type;
 
     for (auto const& [mode, spr] : m_tabs) spr->select(type == mode);
@@ -475,7 +448,7 @@ void StatsOverviewPage::loadStatTab(ProfileTabs type) {
     };
 }
 
-void StatsOverviewPage::toggleOverviewCells(LeaderboardSection type) {
+void StatsOverviewPage::toggleOverviewCells(model::LeaderboardSection type) {
     for (auto& cell : m_overviewCells) cell->toggleForMode(type);
     m_overviewRow->updateLayout();
 
@@ -500,7 +473,7 @@ void StatsOverviewPage::onEnter() {
     };
 }
 
-StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, srv::ProfileHeader const* header) {
+StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, model::ProfileHeader const* header) {
     auto ret = new StatsOverviewPage();
     if (ret->init(score, header)) {
         ret->autorelease();
@@ -511,23 +484,23 @@ StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, srv::ProfileHea
     return nullptr;
 }
 
-std::optional<ZStringView> StatsNode::getSprite(FilterType type) noexcept {
+std::optional<ZStringView> StatsNode::getSprite(model::LeaderboardStat type) noexcept {
     switch (type) {
         default: return std::nullopt;
 
-        case FilterType::Stars: return "particle_47_001.png";
-        case FilterType::Moons: return "particle_208_001.png";
-        case FilterType::SCoins: return "particle_311_001.png";
-        case FilterType::UCoins: return "particle_312_001.png";
-        case FilterType::Diamonds: return "particle_51_001.png";
-        case FilterType::TotalDemons: return "particle_60_001.png";
-        case FilterType::Dailies: return "particle_226_001.png";
-        case FilterType::Weeklies: return "weeklyEmoji.png"_spr;
-        case FilterType::Gauntlets: return "gauntletEmoji.png"_spr;
+        case model::LeaderboardStat::Stars: return "particle_47_001.png";
+        case model::LeaderboardStat::Moons: return "particle_208_001.png";
+        case model::LeaderboardStat::SecretCoins: return "particle_311_001.png";
+        case model::LeaderboardStat::UserCoins: return "particle_312_001.png";
+        case model::LeaderboardStat::Diamonds: return "particle_51_001.png";
+        case model::LeaderboardStat::TotalDemons: return "particle_60_001.png";
+        case model::LeaderboardStat::Dailies: return "particle_226_001.png";
+        case model::LeaderboardStat::Weeklies: return "weeklyEmoji.png"_spr;
+        case model::LeaderboardStat::Gauntlets: return "gauntletEmoji.png"_spr;
     };
 }
 
-bool StatsNode::init(uint64_t amount, FilterType type, CCSize const& size) {
+bool StatsNode::init(uint64_t amount, model::LeaderboardStat type, CCSize const& size) {
     m_type = type;
 
     if (!CCNode::init()) return false;
@@ -571,25 +544,25 @@ bool StatsNode::init(uint64_t amount, FilterType type, CCSize const& size) {
     return true;
 }
 
-void StatsNode::toggleForMode(LeaderboardSection type) {
-    static std::unordered_map<FilterType, LeaderboardSection> const types{
-        { FilterType::Stars, LeaderboardSection::Classic },
-        { FilterType::Moons, LeaderboardSection::Platformer },
-        { FilterType::SCoins, LeaderboardSection::Overall },
-        { FilterType::UCoins, LeaderboardSection::Overall },
-        { FilterType::Diamonds, LeaderboardSection::Overall },
-        { FilterType::TotalDemons, LeaderboardSection::Overall },
-        { FilterType::Dailies, LeaderboardSection::Classic },
-        { FilterType::Weeklies, LeaderboardSection::Classic },
-        { FilterType::Gauntlets, LeaderboardSection::Classic },
+void StatsNode::toggleForMode(model::LeaderboardSection type) {
+    static std::unordered_map<model::LeaderboardStat, model::LeaderboardSection> const types{
+        { model::LeaderboardStat::Stars, model::LeaderboardSection::Classic },
+        { model::LeaderboardStat::Moons, model::LeaderboardSection::Platformer },
+        { model::LeaderboardStat::SecretCoins, model::LeaderboardSection::Overall },
+        { model::LeaderboardStat::UserCoins, model::LeaderboardSection::Overall },
+        { model::LeaderboardStat::Diamonds, model::LeaderboardSection::Overall },
+        { model::LeaderboardStat::TotalDemons, model::LeaderboardSection::Overall },
+        { model::LeaderboardStat::Dailies, model::LeaderboardSection::Classic },
+        { model::LeaderboardStat::Weeklies, model::LeaderboardSection::Classic },
+        { model::LeaderboardStat::Gauntlets, model::LeaderboardSection::Classic },
     };
 
-    if (auto const it = types.find(m_type); it != types.end()) return setVisible((type == LeaderboardSection::Overall || it->second == LeaderboardSection::Overall) || it->second == type);
+    if (auto const it = types.find(m_type); it != types.end()) return setVisible((type == model::LeaderboardSection::Overall || it->second == model::LeaderboardSection::Overall) || it->second == type);
 
     setVisible(false);
 }
 
-StatsNode* StatsNode::create(uint64_t amount, FilterType type, CCSize const& size) {
+StatsNode* StatsNode::create(uint64_t amount, model::LeaderboardStat type, CCSize const& size) {
     auto ret = new StatsNode();
     if (ret->init(amount, type, size)) {
         ret->autorelease();

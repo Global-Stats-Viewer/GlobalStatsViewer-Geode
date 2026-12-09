@@ -1,5 +1,12 @@
 #pragma once
 
+#include <Geode/cocos/include/ccTypes.h>
+#include <Geode/utils/ZStringView.hpp>
+
+#include <cstdint>
+#include <functional>
+#include <optional>
+
 using namespace geode::prelude;
 
 namespace gsv::ui {

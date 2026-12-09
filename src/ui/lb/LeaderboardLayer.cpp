@@ -2,8 +2,6 @@
 
 #include <gsv.hpp>
 
-#include <web/Leaderboard.hpp>
-
 #include <rhatt/ui/layout.hpp>
 #include <rhatt/util/strings.hpp>
 
@@ -61,7 +59,7 @@ bool LeaderboardLayer::init() {
         std::string id;
         ZStringView sprite;
         std::string text;
-        LeaderboardSection mode;
+        model::LeaderboardSection section;
     };
 
     auto tabs = std::array{
@@ -69,25 +67,25 @@ bool LeaderboardLayer::init() {
             "classic-btn",
             "particle_214_001.png",
             "Classic",
-            LeaderboardSection::Classic,
+            model::LeaderboardSection::Classic,
         },
         TabData{
             "platformer-btn",
             "particle_221_001.png",
             "Platformer",
-            LeaderboardSection::Platformer,
+            model::LeaderboardSection::Platformer,
         },
         TabData{
             "overall-stats-btn",
             "particle_213_001.png",
             "Overall",
-            LeaderboardSection::Overall,
+            model::LeaderboardSection::Overall,
         },
         TabData{
             "creators-btn",
             "particle_196_001.png",
             "Creator",
-            LeaderboardSection::Creators,
+            model::LeaderboardSection::Creators,
         },
     };
 
@@ -111,12 +109,12 @@ bool LeaderboardLayer::init() {
 
     tabMenu->updateLayout();
 
-    loadTab(LeaderboardSection::Classic);
+    loadTab(model::LeaderboardSection::Classic);
 
     return true;
 }
 
-void LeaderboardLayer::loadTab(LeaderboardSection type) {
+void LeaderboardLayer::loadTab(model::LeaderboardSection type) {
     m_tab = type;
     for (auto const& [mode, spr] : m_tabs) spr->select(type == mode);
 }

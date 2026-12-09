@@ -1,49 +1,51 @@
 #pragma once
 
+#include <Geode/cocos/base_nodes/CCNode.h>
+#include <Geode/cocos/cocoa/CCGeometry.h>
+
+#include <cstdint>
+
 using namespace geode::prelude;
 
-namespace gsv {
+namespace gsv::model {
     enum class LeaderboardSection : uint8_t;
-
-    namespace srv {
-        struct ProfileOverview;
-    };
+    struct ProfileOverview;
 };
 
 namespace gsv::ui {
     class StatsMenuBase : public CCNode {
     private:
-        LeaderboardSection m_sectionType;
+        model::LeaderboardSection m_sectionType;
 
     protected:
-        void loadMode(LeaderboardSection mode);
+        void loadMode(model::LeaderboardSection mode);
 
         virtual void setupOverall() = 0;
         virtual void setupClassic() = 0;
         virtual void setupPlat() = 0;
 
-        bool init(LeaderboardSection mode, CCSize const& size);
+        bool init(model::LeaderboardSection mode, CCSize const& size);
 
     public:
-        void setMode(LeaderboardSection mode);
+        void setMode(model::LeaderboardSection mode);
 
-        LeaderboardSection getMode() const noexcept;
+        model::LeaderboardSection getMode() const noexcept;
     };
 
     class StatsMenuOverall : public StatsMenuBase {
     private:
-        srv::ProfileOverview const* m_profile;
+        model::ProfileOverview const* m_profile;
 
-        CCNode* createScoreFrame(CCSize const& size, LeaderboardSection mode);
+        CCNode* createScoreFrame(CCSize const& size, model::LeaderboardSection mode);
 
     protected:
         void setupOverall() override;
         void setupClassic() override;
         void setupPlat() override;
 
-        bool init(srv::ProfileOverview const* profile, LeaderboardSection mode, CCSize const& size);
+        bool init(model::ProfileOverview const* profile, model::LeaderboardSection mode, CCSize const& size);
 
     public:
-        static StatsMenuOverall* create(srv::ProfileOverview const* profile, LeaderboardSection mode, CCSize const& size);
+        static StatsMenuOverall* create(model::ProfileOverview const* profile, model::LeaderboardSection mode, CCSize const& size);
     };
 };

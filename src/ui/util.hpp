@@ -1,12 +1,18 @@
 #pragma once
 
-#include <array>
+#include <web/types/Common.hpp>
 
+#include <Geode/Bindings.hpp>
+#include <Geode/utils/ZStringView.hpp>
 #include <cue/PlayerIcon.hpp>
-#include <web/Profile.hpp>
+
+#include <array>
+#include <optional>
 
 namespace gsv::ui {
-    inline auto createPlayerIcon(GJUserScore* user, PlayerIconSet const& icons) {
+    std::optional<geode::ZStringView> getBadgeSprite(model::Badge badge) noexcept;
+
+    inline auto createPlayerIcon(GJUserScore* user, std::optional<model::IconSet> const& icons) {
         std::array ids = {
             user->m_playerCube,
             user->m_playerShip,
@@ -20,7 +26,7 @@ namespace gsv::ui {
         };
         int glow = user->m_glowEnabled ? user->m_color3 : -1;
 
-        int gamemode = icons.gamemode;
+        int gamemode = icons ? icons->gamemodeID : 0;
         if (gamemode < 0 || gamemode >= static_cast<int>(ids.size()) || ids[gamemode] <= 0) gamemode = 0;
 
         return cue::PlayerIcon::create(static_cast<IconType>(gamemode), ids[gamemode], user->m_color1, user->m_color2, glow);

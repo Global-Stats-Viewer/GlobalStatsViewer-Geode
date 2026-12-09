@@ -4,10 +4,14 @@
 
 #include <ui/ranks.hpp>
 
-#include <web/Leaderboard.hpp>
-#include <web/Profile.hpp>
+#include <web/types/Leaderboard.hpp>
+#include <web/types/Profile.hpp>
 
 #include <cue/Util.hpp>
+
+#include <Geode/Bindings.hpp>
+#include <Geode/ui/Label.hpp>
+#include <Geode/cocos/misc_nodes/CCClippingNode.h>
 
 #include <rhatt/util/colors.hpp>
 #include <rhatt/util/strings.hpp>
@@ -19,7 +23,7 @@
 using namespace geode::prelude;
 using namespace gsv::prelude;
 
-bool StatsMenuBase::init(LeaderboardSection mode, CCSize const& size) {
+bool StatsMenuBase::init(model::LeaderboardSection mode, CCSize const& size) {
     m_sectionType = mode;
 
     if (!CCNode::init()) return false;
@@ -31,28 +35,28 @@ bool StatsMenuBase::init(LeaderboardSection mode, CCSize const& size) {
     return true;
 }
 
-void StatsMenuBase::loadMode(LeaderboardSection mode) {
+void StatsMenuBase::loadMode(model::LeaderboardSection mode) {
     m_sectionType = mode;
     removeAllChildren();
 
     switch (mode) {
         default: return;
 
-        case LeaderboardSection::Overall: return setupOverall();
-        case LeaderboardSection::Classic: return setupClassic();
-        case LeaderboardSection::Platformer: return setupPlat();
+        case model::LeaderboardSection::Overall: return setupOverall();
+        case model::LeaderboardSection::Classic: return setupClassic();
+        case model::LeaderboardSection::Platformer: return setupPlat();
     }
 }
 
-void StatsMenuBase::setMode(LeaderboardSection mode) {
+void StatsMenuBase::setMode(model::LeaderboardSection mode) {
     loadMode(mode);
 }
 
-LeaderboardSection StatsMenuBase::getMode() const noexcept {
+model::LeaderboardSection StatsMenuBase::getMode() const noexcept {
     return m_sectionType;
 }
 
-bool StatsMenuOverall::init(srv::ProfileOverview const* profile, LeaderboardSection mode, cocos2d::CCSize const& size) {
+bool StatsMenuOverall::init(model::ProfileOverview const* profile, model::LeaderboardSection mode, cocos2d::CCSize const& size) {
     m_profile = profile;
 
     if (!StatsMenuBase::init(mode, size)) return false;
@@ -62,13 +66,13 @@ bool StatsMenuOverall::init(srv::ProfileOverview const* profile, LeaderboardSect
     return true;
 }
 
-CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSection mode) {
+CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::LeaderboardSection mode) {
     std::string id = [mode]() {
         switch (mode) {
             default: return "frame";
 
-            case LeaderboardSection::Classic: return "classic-frame";
-            case LeaderboardSection::Platformer: return "plat-frame";
+            case model::LeaderboardSection::Classic: return "classic-frame";
+            case model::LeaderboardSection::Platformer: return "plat-frame";
         };
     }();
 
@@ -126,8 +130,8 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
         switch (mode) {
             default: return "Unknown error";
 
-            case LeaderboardSection::Classic: return "Classic";
-            case LeaderboardSection::Platformer: return "Platformer";
+            case model::LeaderboardSection::Classic: return "Classic";
+            case model::LeaderboardSection::Platformer: return "Platformer";
         };
     }();
 
@@ -135,8 +139,8 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
         switch (mode) {
             default: return cw::colors::white;
 
-            case LeaderboardSection::Classic: return cw::colors::yellow;
-            case LeaderboardSection::Platformer: return cw::colors::cyan;
+            case model::LeaderboardSection::Classic: return cw::colors::yellow;
+            case model::LeaderboardSection::Platformer: return cw::colors::cyan;
         };
     }();
 
@@ -155,16 +159,18 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
 
     overContainer->addChildAtPosition(inner, Anchor::Center, { 0.0f, -10.0f });
 
-    auto hardest = [this, mode]() -> std::optional<int> {
+    auto hardest = [this, mode]() -> std::optional<int64_t> {
         switch (mode) {
             default: return std::nullopt;
 
-            case LeaderboardSection::Classic: return m_profile->overview.hardestClassic;
-            case LeaderboardSection::Platformer: return m_profile->overview.hardestPlat;
+            case model::LeaderboardSection::Classic: return m_profile->overviewData.hardestClassic;
+            case model::LeaderboardSection::Platformer: return m_profile->overviewData.hardestPlatformer;
         };
     }();
 
-    if (hardest.has_value()) {
+    auto const levelIt = hardest.has_value() ? m_profile->levelData.find(*hardest) : m_profile->levelData.end();
+
+    if (levelIt != m_profile->levelData.end()) {
         auto thumbnail = cw::WebSprite::create(clip->getContentSize());
         thumbnail->setID("level-thumbnail");
         thumbnail->setOpacity(50);
@@ -179,7 +185,7 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
 
         clip->addChildAtPosition(thumbnail, Anchor::Center);
 
-        auto const& level = m_profile->levelData.find(cw::fmtNum(*hardest))->second;
+        auto const& level = levelIt->second;
 
         auto labelLayout = cw::layout::createRow(2.5f)
                                ->setMainAxisScaling(AxisScaling::None);
@@ -199,12 +205,12 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
             return (GJDifficulty)(gsvDiff - 1);
         };
 
-        auto hardestIcon = GJDifficultySprite::create((int)getRealDiff(level.diff), GJDifficultyName::Short);
-        hardestIcon->updateFeatureState((GJFeatureState)level.rating);
+        auto hardestIcon = GJDifficultySprite::create((int)getRealDiff(static_cast<uint8_t>(level.difficulty.value_or(model::Difficulty::NA))), GJDifficultyName::Short);
+        hardestIcon->updateFeatureState((GJFeatureState)level.rating.value_or(model::Rating::None));
 
         cue::rescaleToMatch(hardestIcon, 25.0f);
 
-        auto hardestLabel = Label::create(fmt::format("Hardest: {} ", level.levelName), cw::font::geode::bold);
+        auto hardestLabel = Label::create(fmt::format("Hardest: {} ", level.levelName.value_or("")), cw::font::geode::bold);
         hardestLabel->setID("hardest-label");
         hardestLabel->setAnchorPoint({ 0.5f, 0.0f });
         hardestLabel->setLimitLabelWidth(labelContainer->getContentWidth() - hardestIcon->getScaledContentWidth() - 2.5f);
@@ -228,8 +234,8 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
         switch (mode) {
             default: return (uint64_t)0;
 
-            case LeaderboardSection::Classic: return m_profile->overview.pointsClassic;
-            case LeaderboardSection::Platformer: return m_profile->overview.pointsPlat;
+            case model::LeaderboardSection::Classic: return static_cast<uint64_t>(m_profile->overviewData.points);
+            case model::LeaderboardSection::Platformer: return static_cast<uint64_t>(m_profile->overviewData.pointsPlatformer);
         };
     }();
 
@@ -244,8 +250,8 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
         switch (mode) {
             default: return (uint64_t)0;
 
-            case LeaderboardSection::Classic: return m_profile->ranks.classic;
-            case LeaderboardSection::Platformer: return m_profile->ranks.plat;
+            case model::LeaderboardSection::Classic: return m_profile->ranks.rankClassic.value_or(0);
+            case model::LeaderboardSection::Platformer: return m_profile->ranks.rankPlatformer.value_or(0);
         };
     }();
 
@@ -276,10 +282,10 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, LeaderboardSectio
 void StatsMenuOverall::setupOverall() {
     CCSize const size{ (getContentWidth() / 2.0f) - 2.5f, getContentHeight() };
 
-    auto classic = createScoreFrame(size, LeaderboardSection::Classic);
+    auto classic = createScoreFrame(size, model::LeaderboardSection::Classic);
     classic->setAnchorPoint({ 0.0f, 0.5f });
 
-    auto plat = createScoreFrame(size, LeaderboardSection::Platformer);
+    auto plat = createScoreFrame(size, model::LeaderboardSection::Platformer);
     plat->setAnchorPoint({ 1.0f, 0.5f });
 
     addChildAtPosition(classic, Anchor::Left);
@@ -287,16 +293,16 @@ void StatsMenuOverall::setupOverall() {
 }
 
 void StatsMenuOverall::setupClassic() {
-    auto classic = createScoreFrame(getContentSize(), LeaderboardSection::Classic);
+    auto classic = createScoreFrame(getContentSize(), model::LeaderboardSection::Classic);
     addChildAtPosition(classic, Anchor::Center);
 }
 
 void StatsMenuOverall::setupPlat() {
-    auto plat = createScoreFrame(getContentSize(), LeaderboardSection::Platformer);
+    auto plat = createScoreFrame(getContentSize(), model::LeaderboardSection::Platformer);
     addChildAtPosition(plat, Anchor::Center);
 }
 
-StatsMenuOverall* StatsMenuOverall::create(srv::ProfileOverview const* profile, LeaderboardSection mode, cocos2d::CCSize const& size) {
+StatsMenuOverall* StatsMenuOverall::create(model::ProfileOverview const* profile, model::LeaderboardSection mode, cocos2d::CCSize const& size) {
     auto ret = new StatsMenuOverall();
     if (ret->init(profile, mode, size)) {
         ret->autorelease();
