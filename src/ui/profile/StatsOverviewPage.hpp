@@ -54,6 +54,8 @@ namespace gsv::ui {
     protected:
         CCNode* createMenu(CCSize const& size, CCPoint const& anchorPoint, Anchor anchorPos, CCPoint const& anchorOffset = {});
 
+        void addStatMenu(ProfileTabs tab, StatsMenuBase* menu);
+
         void loadTab(model::LeaderboardSection type);
         void loadStatTab(ProfileTabs type);
 

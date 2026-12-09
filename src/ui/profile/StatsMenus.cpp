@@ -187,7 +187,7 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
 
         auto const& level = levelIt->second;
 
-        auto labelLayout = cw::layout::createRow(2.5f)
+        auto labelLayout = cw::layout::createRow()
                                ->setMainAxisScaling(AxisScaling::None);
 
         auto labelContainer = CCNode::create();
@@ -196,7 +196,7 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
         labelContainer->setContentWidth(inner->getContentWidth() - 12.5f);
         labelContainer->setLayout(labelLayout);
 
-        inner->addChildAtPosition(labelContainer, Anchor::Bottom, { 0.0f, 1.25f });
+        inner->addChildAtPosition(labelContainer, Anchor::Bottom, { 0.0f, 2.5f });
 
         static constexpr auto getRealDiff = [](uint8_t gsvDiff) {
             if (gsvDiff == 10) return GJDifficulty::Demon;
@@ -208,22 +208,30 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
         auto hardestIcon = GJDifficultySprite::create((int)getRealDiff(static_cast<uint8_t>(level.difficulty.value_or(model::Difficulty::NA))), GJDifficultyName::Short);
         hardestIcon->updateFeatureState((GJFeatureState)level.rating.value_or(model::Rating::None));
 
-        cue::rescaleToMatch(hardestIcon, 25.0f);
+        cue::rescaleToMatch(hardestIcon, 17.5f);
 
-        auto hardestLabel = Label::create(fmt::format("Hardest: {} ", level.levelName.value_or("")), cw::font::geode::bold);
+        labelContainer->addChild(hardestIcon);
+
+        auto hardestLabel = Label::create(fmt::format("{}", level.levelName.value_or("")), cw::font::geode::bold);
         hardestLabel->setID("hardest-label");
         hardestLabel->setAnchorPoint({ 0.5f, 0.0f });
-        hardestLabel->setLimitLabelWidth(labelContainer->getContentWidth() - hardestIcon->getScaledContentWidth() - 2.5f);
+        hardestLabel->setLimitLabelWidth(labelContainer->getContentWidth() - hardestIcon->getScaledContentWidth() - 2.5f, 0.675f);
 
         labelContainer->addChild(hardestLabel);
-        labelContainer->addChild(hardestIcon);
 
         labelContainer->updateLayout();
 
-        auto levelPtsLabel = Label::create(fmt::format("{} Points", level.points), cw::font::geode::mono);
+        auto hLabel = Label::create("Hardest Level", "bigFont.fnt");
+        hLabel->setScale(0.325f);
+        hLabel->setAnchorPoint({ 0.5f, 0.0f });
+        hLabel->setOpacity(150);
+
+        inner->addChildAtPosition(hLabel, Anchor::Bottom, { 0.0f, (labelContainer->getScaledContentHeight() * 1.125f) + labelContainer->getPositionY() });
+
+        auto levelPtsLabel = Label::create(fmt::format("{} Points", GameToolbox::pointsToString(level.points)), cw::font::geode::mono);
         levelPtsLabel->setID("level-points-label");
         levelPtsLabel->setAnchorPoint({ 0.5f, 0.0f });
-        levelPtsLabel->setScale(0.625f);
+        levelPtsLabel->setScale(0.5f);
         levelPtsLabel->setOpacity(225);
         levelPtsLabel->setColor(cw::colors::gray);
 
@@ -244,7 +252,7 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
     pointsLabel->setScale(0.675f);
     pointsLabel->setAnchorPoint({ 0.0f, 1.0f });
 
-    inner->addChildAtPosition(pointsLabel, Anchor::TopLeft, { 1.25f, -2.5f });
+    inner->addChildAtPosition(pointsLabel, Anchor::TopLeft, { 8.75f, -2.5f });
 
     uint64_t rank = [this, mode]() {
         switch (mode) {
@@ -260,7 +268,7 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
     rankLabel->setScale(0.75f);
     rankLabel->setAnchorPoint({ 0.0f, 1.0f });
 
-    inner->addChildAtPosition(rankLabel, Anchor::TopLeft, { 1.25f, -20.0f });
+    inner->addChildAtPosition(rankLabel, Anchor::TopLeft, { 8.75f, -20.0f });
 
     if (auto data = getDataForRank(rank); data.has_value()) {
         auto const& obj = (*data).get();
@@ -273,7 +281,7 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
 
         cue::rescaleToMatch(rankTrophy, 75.0f);
 
-        inner->addChildAtPosition(rankTrophy, Anchor::TopRight, { -1.25f, -20.0f });
+        inner->addChildAtPosition(rankTrophy, Anchor::TopRight, { 0.0f, -20.0f });
     };
 
     return frame;

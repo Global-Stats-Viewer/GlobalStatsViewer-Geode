@@ -51,7 +51,7 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
         std::string id;
         ZStringView sprite;
         std::string text;
-        model::LeaderboardSection section;
+        model::LeaderboardSection mode;
     };
 
     auto tabs = std::array{
@@ -158,7 +158,7 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
     if (header->locationData.subdivision.has_value()) {
         auto badge = cw::WebSprite::create({ size, size });
 
-        badge->load(fmt::format("https://raw.githubusercontent.com/Patrick61804/circle-flags/refs/heads/gh-pages/flags_badge/{}.png", string::toLower(header->locationData.subdivision->isoCode)), [badge, size](Result<ByteSpan> res) {
+        badge->load(fmt::format("https://globalstatsviewer.com/assets/flags/badges/{}.png", string::toLower(header->locationData.subdivision->isoCode)), [badge, size](Result<ByteSpan> res) {
             if (res.isErr()) badge->load(COUNTRY_FALLBACK, [badge](auto) { badge->cancelLoad(); });
         });
 
@@ -259,14 +259,34 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
             "website-btn",
             "gsvIcon.png"_spr,
             [this, header](auto) {
+                static constexpr auto getGamemode = [](model::LeaderboardSection gm) -> std::string_view {
+                    switch (gm) {
+                        default: return "overall";
+
+                        case model::LeaderboardSection::Classic: return "classic";
+                        case model::LeaderboardSection::Platformer: return "platformer";
+                    };
+                };
+
+                static constexpr auto getTab = [](ProfileTabs tab) -> std::string_view {
+                    switch (tab) {
+                        default: return "overview";
+
+                        case ProfileTabs::Completions: return "completions";
+                        case ProfileTabs::Opinions: return "opinions";
+                        case ProfileTabs::Created: return "created";
+                        case ProfileTabs::Compare: return "compare";
+                    };
+                };
+
                 // TODO
                 cw::showAlert(
                     "Profile",
-                    "Would you like to <cc>view this profile page</c> on the GSV website?",
+                    "Would you like to <cc>view this profile page</c> on the <cp>GSV website</c>?",
                     "No",
                     "Yes",
-                    [header](auto, bool ok) {
-                        if (ok) web::openLinkInBrowser(fmt::format("https://globalstatsviewer.com/users/{}", header->playerInfo.id));
+                    [this, header](auto, bool ok) {
+                        if (ok) web::openLinkInBrowser(fmt::format("https://globalstatsviewer.com/users/{}?gamemode={}&tab={}", header->playerInfo.id, getGamemode(m_tab), getTab(m_statTab)));
                     }
                 );
             },
@@ -310,11 +330,21 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
             m_profile = std::move(res).unwrap();
             auto const& ov = m_profile.overviewData.gd;
 
-            // TODO: this is just a test..!
-            m_statMenuTest = StatsMenuOverall::create(&m_profile, m_tab, { paddedWidth, 110.0f });
-            m_statMenuTest->setMode(m_tab);
+            struct StatsMenuData {
+                ProfileTabs tab;
+                StatsMenuBase* node;
+            };
 
-            for (auto const& menu : menus) addStatsMenu(menu.tab, menu.node);
+            CCSize const menuSize{ paddedWidth, 115.0f };
+
+            auto menus = std::array{
+                StatsMenuData{
+                    ProfileTabs::Overview,
+                    StatsMenuOverall::create(&m_profile, m_tab, menuSize),
+                },
+            };
+
+            for (auto& menu : menus) addStatMenu(menu.tab, menu.node);
 
             struct OverviewCellData {
                 uint64_t amount;
@@ -367,18 +397,10 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
                 m_overviewCells.emplace_back(cell);
             };
 
-            toggleOverviewCells(m_tab);
+            loadTab(m_tab);
+            loadStatTab(m_statTab);
         }
     );
-
-    // struct StatsMenuData {
-    //     ProfileTabs tab;
-    //     StatsMenuBase* menu;
-    // };
-
-    // auto menus = std::array{
-    //     StatsMenuData{},
-    // };
 
     loadTab(model::LeaderboardSection::Overall);
     loadStatTab(ProfileTabs::Overview);
@@ -421,11 +443,16 @@ CCNode* StatsOverviewPage::createMenu(CCSize const& size, CCPoint const& anchorP
     return menu;
 }
 
+void StatsOverviewPage::addStatMenu(ProfileTabs tab, StatsMenuBase* menu) {
+    m_mainLayer->addChildAtPosition(menu, Anchor::Center, { 0.0f, -20.0f });
+    m_statMenus[tab] = menu;
+}
+
 void StatsOverviewPage::loadTab(model::LeaderboardSection type) {
     m_tab = type;
 
     for (auto const& [mode, spr] : m_tabs) spr->select(type == mode);
-    // m_statMenus[m_statTab]->setMode(type);
+    if (auto const c = m_statMenus.find(m_statTab); c != m_statMenus.end()) c->second->setMode(type);
 
     toggleOverviewCells(type);
 }
@@ -451,8 +478,6 @@ void StatsOverviewPage::loadStatTab(ProfileTabs type) {
 void StatsOverviewPage::toggleOverviewCells(model::LeaderboardSection type) {
     for (auto& cell : m_overviewCells) cell->toggleForMode(type);
     m_overviewRow->updateLayout();
-
-    if (auto const c = m_statMenus.find(m_statTab); c != m_statMenus.end()) c->second->setMode(type);
 }
 
 void StatsOverviewPage::onEnter() {

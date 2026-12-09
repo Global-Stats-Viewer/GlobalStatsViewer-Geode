@@ -59,7 +59,7 @@ bool LeaderboardLayer::init() {
         std::string id;
         ZStringView sprite;
         std::string text;
-        model::LeaderboardSection section;
+        model::LeaderboardSection mode;
     };
 
     auto tabs = std::array{
