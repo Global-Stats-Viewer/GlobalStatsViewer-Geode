@@ -23,12 +23,12 @@ bool LeaderboardLayer::init() {
 
     auto bg = CCSprite::create("GJ_gradientBG.png");
     bg->setID("background");
-    bg->setScaleX(38.6f);
-    bg->setScaleY(2.062f);
     bg->setColor({ 0, 102, 255 });
     bg->setZOrder(-9);
 
-    addChildAtPosition(bg, Anchor::Center, { -5.0f, -5.0f }, false);
+    cue::rescaleToMatch(bg, winSize, true);
+
+    addChildAtPosition(bg, Anchor::Center, {}, false);
 
     addSideArt(this, SideArt::Bottom, SideArtStyle::Layer);
 
@@ -36,6 +36,76 @@ bool LeaderboardLayer::init() {
     m_list->setID("leaderboard-list");
 
     addChildAtPosition(m_list, Anchor::Center, { 0.0f, -10.0f }, false);
+
+    auto searchMenu = CCNode::create();
+    searchMenu->setID("search-menu");
+    searchMenu->setAnchorPoint({ 0.5f, 1.0f });
+    searchMenu->setContentSize({ m_list->getContentWidth(), 30.0f });
+
+    m_list->addChildAtPosition(searchMenu, Anchor::Top, {}, false);
+
+    auto searchMenuColor = CCLayerColor::create();
+    searchMenuColor->setContentSize(searchMenu->getContentSize());
+    searchMenuColor->setAnchorPoint({ 0.5f, 0.5f });
+    searchMenuColor->ignoreAnchorPointForPosition(false);
+    searchMenuColor->setColor({ 0, 0, 0 });
+    searchMenuColor->setOpacity(80);
+    searchMenuColor->setZOrder(-9);
+
+    searchMenu->addChildAtPosition(searchMenuColor, Anchor::Center);
+
+    if (auto scrollLayer = m_list->getChildByType<ScrollLayer>(0)) {
+        scrollLayer->setContentHeight(scrollLayer->getContentHeight() - searchMenu->getScaledContentHeight());
+        scrollLayer->scrollToTop();
+        scrollLayer->setVisible(true);
+    }
+
+    auto searchBtnMenuLayout = cw::layout::createRow(2.5f, true)
+                                   ->setMaxRelativeScale(0.675f)
+                                   ->setMainAxisScaling(AxisScaling::Scale)
+                                   ->setMainAxisAlignment(MainAxisAlignment::Start);
+
+    auto searchBtnMenu = CCNode::create();
+    searchBtnMenu->setID("search-buttons-menu");
+    searchBtnMenu->setContentWidth(65.0f);
+    searchBtnMenu->setAnchorPoint({ 1.0f, 0.5f });
+    searchBtnMenu->setLayout(searchBtnMenuLayout);
+
+    searchMenu->addChildAtPosition(searchBtnMenu, Anchor::Right, { -5.0f, 0.0f });
+
+    auto clearBtn = Button::createWithNode(
+        EditorButtonSprite::createWithSpriteFrameName("GJ_deleteIcon_001.png", 0.75f, EditorBaseColor::Green, EditorBaseSize::Normal),
+        [this](auto) {
+            m_searchInput->setString("");
+        }
+    );
+
+    searchBtnMenu->addChild(clearBtn);
+
+    auto filterBtn = Button::createWithNode(
+        EditorButtonSprite::createWithSpriteFrameName("GJ_filterIcon_001.png", 0.75f, EditorBaseColor::Green, EditorBaseSize::Normal),
+        [this](auto) {}
+    );
+
+    searchBtnMenu->addChild(filterBtn);
+
+    auto diffBtn = Button::createWithNode(
+        EditorButtonSprite::createWithSpriteFrameName("particle_52_001.png", 0.75f, EditorBaseColor::Green, EditorBaseSize::Normal),
+        [this](auto) {}
+    );
+
+    searchBtnMenu->addChild(diffBtn);
+
+    searchBtnMenu->updateLayout();
+
+    m_searchInput = TextInput::create(searchMenu->getContentWidth() - searchBtnMenu->getScaledContentWidth() - 15.0f, "Search...");
+    m_searchInput->setContentHeight(searchMenu->getContentHeight() - 10.0f);
+    m_searchInput->setAnchorPoint({ 0.0f, 0.5f });
+    m_searchInput->setAlignment(Label::Alignment::Left);
+    m_searchInput->setFontScale(0.375f);
+    m_searchInput->setPlaceholderScale(0.375f);
+
+    searchMenu->addChildAtPosition(m_searchInput, Anchor::Left, { 5.0f, 0.0f });
 
     auto tabsBg = CCSprite::createWithSpriteFrameName("mods-list-top-gd.png"_gode);
     tabsBg->setAnchorPoint({ 0.5f, 0.0f });
@@ -117,6 +187,18 @@ bool LeaderboardLayer::init() {
 void LeaderboardLayer::loadTab(model::LeaderboardSection type) {
     m_tab = type;
     for (auto const& [mode, spr] : m_tabs) spr->select(type == mode);
+
+    m_list->clear();
+
+    m_listener.spawn(
+        API::get().getLeaderboard(
+            {
+                .section = m_tab,
+                .stats = m_stats,
+            }
+        ),
+        [this](APIResult<model::LeaderboardPage> res) {}
+    );
 }
 
 void LeaderboardLayer::keyBackClicked() {
