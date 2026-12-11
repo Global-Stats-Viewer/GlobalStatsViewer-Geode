@@ -170,6 +170,22 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
 
     auto const levelIt = hardest.has_value() ? m_profile->levelData.find(*hardest) : m_profile->levelData.end();
 
+    auto labelLayout = cw::layout::createRow()
+                           ->setMainAxisScaling(AxisScaling::None);
+
+    auto labelContainer = CCNode::create();
+    labelContainer->setID("label-container");
+    labelContainer->setAnchorPoint({ 0.5f, 0.0f });
+    labelContainer->setContentWidth(inner->getContentWidth() - 12.5f);
+    labelContainer->setLayout(labelLayout);
+
+    inner->addChildAtPosition(labelContainer, Anchor::Bottom, { 0.0f, 2.5f });
+
+    auto hardestLabel = Label::create("No hardest on record", cw::font::geode::bold);
+    hardestLabel->setID("hardest-label");
+    hardestLabel->setAnchorPoint({ 0.5f, 0.0f });
+    hardestLabel->setLimitLabelWidth(labelContainer->getContentWidth() - 12.5f, 0.675f);
+
     if (levelIt != m_profile->levelData.end()) {
         auto thumbnail = cw::WebSprite::create(clip->getContentSize());
         thumbnail->setID("level-thumbnail");
@@ -187,17 +203,6 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
 
         auto const& level = levelIt->second;
 
-        auto labelLayout = cw::layout::createRow()
-                               ->setMainAxisScaling(AxisScaling::None);
-
-        auto labelContainer = CCNode::create();
-        labelContainer->setID("label-container");
-        labelContainer->setAnchorPoint({ 0.5f, 0.0f });
-        labelContainer->setContentWidth(inner->getContentWidth() - 12.5f);
-        labelContainer->setLayout(labelLayout);
-
-        inner->addChildAtPosition(labelContainer, Anchor::Bottom, { 0.0f, 2.5f });
-
         static constexpr auto getRealDiff = [](uint8_t gsvDiff) {
             if (gsvDiff == 10) return GJDifficulty::Demon;
             if (gsvDiff >= 8) gsvDiff--;
@@ -212,10 +217,7 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
 
         labelContainer->addChild(hardestIcon);
 
-        auto hardestLabel = Label::create(fmt::format("{}", level.levelName.value_or("")), cw::font::geode::bold);
-        hardestLabel->setID("hardest-label");
-        hardestLabel->setAnchorPoint({ 0.5f, 0.0f });
-        hardestLabel->setLimitLabelWidth(labelContainer->getContentWidth() - hardestIcon->getScaledContentWidth() - 2.5f, 0.675f);
+        hardestLabel->setText(fmt::format("{}", level.levelName.value_or("")));
 
         labelContainer->addChild(hardestLabel);
 
@@ -236,6 +238,9 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
         levelPtsLabel->setColor(cw::colors::gray);
 
         overContainer->addChildAtPosition(levelPtsLabel, Anchor::Bottom, { 0.0f, 5.0f });
+    } else {
+        labelContainer->addChild(hardestLabel);
+        labelContainer->updateLayout();
     };
 
     uint64_t points = [this, mode]() {
