@@ -1,5 +1,7 @@
 #include "StatsMenus.hpp"
 
+#include "DiffMenu.hpp"
+
 #include <gsv.hpp>
 
 #include <ui/ranks.hpp>
@@ -318,6 +320,49 @@ void StatsMenuOverall::setupPlat() {
 StatsMenuOverall* StatsMenuOverall::create(model::ProfileOverview const* profile, model::LeaderboardSection mode, cocos2d::CCSize const& size) {
     auto ret = new StatsMenuOverall();
     if (ret->init(profile, mode, size)) {
+        ret->autorelease();
+        return ret;
+    };
+
+    delete ret;
+    return nullptr;
+}
+
+bool StatsMenuCompletions::init(int64_t id, model::LeaderboardSection mode, CCSize const& size) {
+    if (!StatsMenuBase::init(mode, size)) return false;
+
+    setID("completions-stats-menu");
+
+    m_task.spawn(
+        API::get().getProfileCompletionsSummary(
+            model::ProfileID::gd(id)
+        ),
+        [](APIResult<model::ProfileCompletionsSummary> res) {
+
+        }
+    );
+
+    auto diffs = DiffMenu::create(getContentWidth(), DiffMenu::Mode::All, nullptr);
+    diffs->setID("difficulty-menu");
+    diffs->setAnchorPoint({ 0.5f, 0.0f });
+
+    addChildAtPosition(diffs, Anchor::Bottom);
+
+    return true;
+}
+
+void StatsMenuCompletions::setupOverall() {
+}
+
+void StatsMenuCompletions::setupClassic() {
+}
+
+void StatsMenuCompletions::setupPlat() {
+}
+
+StatsMenuCompletions* StatsMenuCompletions::create(int64_t id, model::LeaderboardSection mode, CCSize const& size) {
+    auto ret = new StatsMenuCompletions();
+    if (ret->init(id, mode, size)) {
         ret->autorelease();
         return ret;
     };

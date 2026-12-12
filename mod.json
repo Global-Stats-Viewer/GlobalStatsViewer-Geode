@@ -48,9 +48,6 @@
             ],
             "PR_Sprites": [
                 "resources/profile-rankings/*.png"
-            ],
-            "GSV_badges": [
-                "resources/badges/*.png"
             ]
         }
     },

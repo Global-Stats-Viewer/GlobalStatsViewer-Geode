@@ -3,6 +3,10 @@
 
 #include <gsv.hpp>
 
+#include <cue/Util.hpp>
+
+#include <rhatt/ui/layout.hpp>
+
 #include <Geode/loader/Mod.hpp>
 
 #include <array>
@@ -27,6 +31,27 @@ std::optional<ZStringView> gsv::ui::getBadgeSprite(model::Badge badge) noexcept 
 
     if (auto const it = BADGE_TO_SPRITE.find(badge); it != BADGE_TO_SPRITE.end()) return it->second;
     return std::nullopt;
+}
+
+cue::PlayerIcon* gsv::ui::createPlayerIcon(GJUserScore* user, std::optional<model::IconSet> const& icons) {
+    std::array ids = {
+        user->m_playerCube,
+        user->m_playerShip,
+        user->m_playerBall,
+        user->m_playerUfo,
+        user->m_playerWave,
+        user->m_playerRobot,
+        user->m_playerSpider,
+        user->m_playerSwing,
+        user->m_playerJetpack
+    };
+
+    int glow = user->m_glowEnabled ? user->m_color3 : -1;
+
+    int gamemode = icons.has_value() ? icons->gamemodeID : 0;
+    if (gamemode < 0 || gamemode >= static_cast<int>(ids.size()) || ids[gamemode] <= 0) gamemode = 0;
+
+    return cue::PlayerIcon::create(static_cast<IconType>(gamemode), ids[gamemode], user->m_color1, user->m_color2, glow);
 }
 
 std::optional<std::reference_wrapper<const RankObject>> gsv::ui::getDataForRank(uint64_t rank) {

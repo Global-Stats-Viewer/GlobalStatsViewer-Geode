@@ -21,7 +21,6 @@ using namespace geode::prelude;
 using namespace gsv::prelude;
 
 static constexpr auto PADDING_X = 17.5f;
-static constexpr ccColor3B NINESLICE_BROWN{ 104, 58, 35 };
 
 bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* header) {
     if (!Popup::init({ 455.0f, 270.0f })) return false;
@@ -319,7 +318,7 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
 
     m_overviewTask.spawn(
         API::get().getProfileOverview(model::ProfileID::gd(score->m_accountID)),
-        [this, paddedWidth](APIResult<model::ProfileOverview> res) {
+        [this, score, paddedWidth](APIResult<model::ProfileOverview> res) {
             if (res.isErr()) return log::error("{}", res.unwrapErr().toString());
 
             m_profile = std::move(res).unwrap();
@@ -336,6 +335,10 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
                 StatsMenuData{
                     ProfileTabs::Overview,
                     StatsMenuOverall::create(&m_profile, m_tab, menuSize),
+                },
+                StatsMenuData{
+                    ProfileTabs::Completions,
+                    StatsMenuCompletions::create(score->m_accountID, m_tab, menuSize),
                 },
             };
 
@@ -439,6 +442,7 @@ CCNode* StatsOverviewPage::createMenu(CCSize const& size, CCPoint const& anchorP
 }
 
 void StatsOverviewPage::addStatMenu(ProfileTabs tab, StatsMenuBase* menu) {
+    menu->setVisible(false);
     m_mainLayer->addChildAtPosition(menu, Anchor::Center, { 0.0f, -20.0f });
     m_statMenus[tab] = menu;
 }
