@@ -32,7 +32,7 @@ namespace gsv::ui {
         model::LeaderboardSection getMode() const noexcept;
     };
 
-    class StatsMenuOverall : public StatsMenuBase {
+    class StatsMenuOverall final : public StatsMenuBase {
     private:
         model::ProfileOverview const* m_profile;
 

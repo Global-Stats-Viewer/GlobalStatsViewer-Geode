@@ -188,11 +188,6 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
             ProfileTabs::Overview,
         },
         StatsMenuTabData{
-            "advanced-overview-btn",
-            "dtrack_pillar_001.png",
-            ProfileTabs::Advanced,
-        },
-        StatsMenuTabData{
             "completions-btn",
             "dtrack_full_001.png",
             ProfileTabs::Completions,

@@ -12,7 +12,6 @@ using namespace geode::prelude;
 namespace gsv::ui {
     enum class ProfileTabs : uint8_t {
         Overview,
-        Advanced,
         Completions,
         Opinions,
         Created,
@@ -20,7 +19,7 @@ namespace gsv::ui {
         History,
     };
 
-    class StatsNode : public CCNode {
+    class StatsNode final : public CCNode {
         model::LeaderboardStat m_type;
 
     protected:
@@ -34,7 +33,7 @@ namespace gsv::ui {
         void toggleForMode(model::LeaderboardSection type);
     };
 
-    class StatsOverviewPage : public Popup {
+    class StatsOverviewPage final : public Popup {
     private:
         model::ProfileOverview m_profile;
 
