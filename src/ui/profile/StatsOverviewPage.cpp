@@ -23,11 +23,14 @@ using namespace gsv::prelude;
 static constexpr auto PADDING_X = 17.5f;
 
 bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* header) {
+    m_gdID = score->m_accountID;
+
     if (!Popup::init({ 455.0f, 270.0f })) return false;
 
     setID("stats-overview"_spr);
 
     m_closeBtn->setVisible(false);
+    m_closeBtn->setEnabled(false);
 
     addBackButton(this, [this](auto) { onClose(m_closeBtn); }, BackButtonStyle::Green);
 
@@ -166,7 +169,8 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
 
     countryMenu->updateLayout();
 
-    auto statsTabMenu = createMenu(
+    auto statsTabMenu = addGenericMenu(
+        m_mainLayer,
         { paddedWidth - 115.0f, 40.0f },
         {},
         Anchor::BottomLeft,
@@ -177,39 +181,39 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
     struct StatsMenuTabData {
         std::string id;
         ZStringView icon;
-        ProfileTabs tab;
+        ProfileStatsTabs tab;
     };
 
     auto statsTabs = std::array{
         StatsMenuTabData{
             "overview-btn",
             "GSV_overview.png"_spr,
-            ProfileTabs::Overview,
+            ProfileStatsTabs::Overview,
         },
         StatsMenuTabData{
             "completions-btn",
             "dtrack_full_001.png",
-            ProfileTabs::Completions,
+            ProfileStatsTabs::Completions,
         },
         StatsMenuTabData{
             "opinions-btn",
             "GSV_opinions.png"_spr,
-            ProfileTabs::Opinions,
+            ProfileStatsTabs::Opinions,
         },
         StatsMenuTabData{
             "created-btn",
             "GSV_created.png"_spr,
-            ProfileTabs::Created,
+            ProfileStatsTabs::Created,
         },
         StatsMenuTabData{
             "compare-btn",
             "GSV_compare.png"_spr,
-            ProfileTabs::Compare,
+            ProfileStatsTabs::Compare,
         },
         StatsMenuTabData{
             "history-btn",
             "GSV_history.png"_spr,
-            ProfileTabs::History,
+            ProfileStatsTabs::History,
         },
     };
 
@@ -240,7 +244,8 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
 
     statsTabMenu->updateLayout();
 
-    auto linksMenu = createMenu(
+    auto linksMenu = addGenericMenu(
+        m_mainLayer,
         { 105.0f, 40.0f },
         { 1.0f, 0.0f },
         Anchor::BottomRight,
@@ -262,18 +267,17 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
                     };
                 };
 
-                static constexpr auto getTab = [](ProfileTabs tab) -> std::string_view {
+                static constexpr auto getTab = [](ProfileStatsTabs tab) -> std::string_view {
                     switch (tab) {
                         default: return "overview";
 
-                        case ProfileTabs::Completions: return "completions";
-                        case ProfileTabs::Opinions: return "opinions";
-                        case ProfileTabs::Created: return "created";
-                        case ProfileTabs::Compare: return "compare";
+                        case ProfileStatsTabs::Completions: return "completions";
+                        case ProfileStatsTabs::Opinions: return "opinions";
+                        case ProfileStatsTabs::Created: return "created";
+                        case ProfileStatsTabs::Compare: return "compare";
                     };
                 };
 
-                // TODO
                 cw::showAlert(
                     "Profile",
                     "Would you like to <cc>view this profile page</c> on the <cp>GSV website</c>?",
@@ -307,143 +311,31 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
 
     linksMenu->updateLayout();
 
-    m_overviewRow = createMenu(
-        { paddedWidth, 18.75f },
-        { 0.5f, 1.0f },
-        Anchor::Top,
-        { 0.0f, -72.5f }
-    );
-    m_overviewRow->getParent()->setID("stats-overview-container");
-    m_overviewRow->getLayout<SimpleAxisLayout>()->setGap(2.5f);
-
-    m_overviewTask.spawn(
-        API::get().getProfileOverview(model::ProfileID::gd(score->m_accountID)),
-        [this, score, paddedWidth](APIResult<model::ProfileOverview> res) {
-            if (res.isErr()) return log::error("{}", res.unwrapErr().toString());
-
-            m_profile = std::move(res).unwrap();
-            auto const& ov = m_profile.overviewData.gd;
-
-            struct StatsMenuData {
-                ProfileTabs tab;
-                StatsMenuBase* node;
-            };
-
-            CCSize const menuSize{ paddedWidth, 115.0f };
-
-            auto menus = std::array{
-                StatsMenuData{
-                    ProfileTabs::Overview,
-                    StatsMenuOverall::create(&m_profile, m_tab, menuSize),
-                },
-                StatsMenuData{
-                    ProfileTabs::Completions,
-                    StatsMenuCompletions::create(score->m_accountID, m_tab, menuSize),
-                },
-            };
-
-            for (auto& menu : menus) addStatMenu(menu.tab, menu.node);
-
-            struct OverviewCellData {
-                uint64_t amount;
-                model::LeaderboardStat type;
-            };
-
-            auto const ovCells = std::array{
-                OverviewCellData{
-                    ov.stars,
-                    model::LeaderboardStat::Stars,
-                },
-                OverviewCellData{
-                    ov.moons,
-                    model::LeaderboardStat::Moons,
-                },
-                OverviewCellData{
-                    ov.secretCoins,
-                    model::LeaderboardStat::SecretCoins,
-                },
-                OverviewCellData{
-                    ov.userCoins,
-                    model::LeaderboardStat::UserCoins,
-                },
-                OverviewCellData{
-                    ov.diamonds,
-                    model::LeaderboardStat::Diamonds,
-                },
-                OverviewCellData{
-                    m_profile.overviewData.demonsTotal.value_or(0),
-                    model::LeaderboardStat::TotalDemons,
-                },
-                OverviewCellData{
-                    ov.dailies,
-                    model::LeaderboardStat::Dailies,
-                },
-                OverviewCellData{
-                    ov.weeklyDemons,
-                    model::LeaderboardStat::Weeklies,
-                },
-                OverviewCellData{
-                    ov.gauntlets + ov.gauntletDemons,
-                    model::LeaderboardStat::Gauntlets,
-                },
-            };
-
-            for (auto const& data : ovCells) {
-                auto cell = StatsNode::create(data.amount, data.type, { 45.0f, m_overviewRow->getContentHeight() });
-
-                m_overviewRow->addChild(cell);
-                m_overviewCells.emplace_back(cell);
-            };
-
-            loadTab(m_tab);
-            loadStatTab(m_statTab);
-        }
-    );
-
     loadTab(model::LeaderboardSection::Overall);
-    loadStatTab(ProfileTabs::Overview);
+    loadStatTab(ProfileStatsTabs::Overview);
 
     return true;
 }
 
-CCNode* StatsOverviewPage::createMenu(CCSize const& size, CCPoint const& anchorPoint, Anchor anchorPos, CCPoint const& anchorOffset) {
-    auto container = CCNode::create();
-    container->setAnchorPoint(anchorPoint);
-    container->setContentSize(size);
+Ref<StatsMenuBase> StatsOverviewPage::lazyLoadStatMenu(ProfileStatsTabs tab) {
+    if (auto const it = m_statMenus.find(tab); it != m_statMenus.end()) return it->second;
 
-    auto bg = cue::attachBackground(
-        container,
-        {
-            .opacity = 128,
-            .sidePadding = 0.0f,
-            .verticalPadding = 0.0f,
-            .texture = "GJ_square06.png",
-        }
-    );
-    bg->setColor(NINESLICE_BROWN);
+    CCSize const menuSize{ m_mainLayer->getContentWidth() - PADDING_X, 147.5f };
 
-    m_mainLayer->addChildAtPosition(container, anchorPos, anchorOffset);
+    switch (tab) {
+        default: return nullptr;
 
-    auto menuLayout = cw::layout::createRow()
-                          ->setMainAxisAlignment(MainAxisAlignment::Even)
-                          ->setMainAxisScaling(AxisScaling::None)
-                          ->setCrossAxisScaling(AxisScaling::None)
-                          ->setMinRelativeScale(0.475f);
+        case ProfileStatsTabs::Overview: addStatMenu(tab, StatsMenuOverall::create(m_gdID, m_tab, menuSize)); break;
+        case ProfileStatsTabs::Completions: addStatMenu(tab, StatsMenuCompletions::create(m_gdID, m_tab, menuSize)); break;
+    };
 
-    auto menu = CCNode::create();
-    menu->setID("main-menu");
-    menu->setAnchorPoint({ 0.5f, 0.5f });
-    menu->setContentSize(container->getContentSize() - 5.0f);
-    menu->setLayout(menuLayout);
-
-    container->addChildAtPosition(menu, Anchor::Center);
-
-    return menu;
+    if (auto const it = m_statMenus.find(tab); it != m_statMenus.end()) return it->second;
+    return nullptr;
 }
 
-void StatsOverviewPage::addStatMenu(ProfileTabs tab, StatsMenuBase* menu) {
+void StatsOverviewPage::addStatMenu(ProfileStatsTabs tab, StatsMenuBase* menu) {
     menu->setVisible(false);
-    m_mainLayer->addChildAtPosition(menu, Anchor::Center, { 0.0f, -20.0f });
+    m_mainLayer->addChildAtPosition(menu, Anchor::Bottom, { 0.0f, 52.5f });
     m_statMenus[tab] = menu;
 }
 
@@ -452,14 +344,14 @@ void StatsOverviewPage::loadTab(model::LeaderboardSection type) {
 
     for (auto const& [mode, spr] : m_tabs) spr->select(type == mode);
     if (auto const c = m_statMenus.find(m_statTab); c != m_statMenus.end()) c->second->setMode(type);
-
-    toggleOverviewCells(type);
 }
 
-void StatsOverviewPage::loadStatTab(ProfileTabs type) {
-    if (auto const it = m_statMenus.find(type); it != m_statMenus.end()) {
+void StatsOverviewPage::loadStatTab(ProfileStatsTabs type) {
+    if (auto tabMenu = lazyLoadStatMenu(type)) {
         if (auto const c = m_statMenus.find(m_statTab); c != m_statMenus.end()) c->second->setVisible(false);
-        it->second->setVisible(true);
+
+        tabMenu->setVisible(true);
+        tabMenu->setMode(m_tab);
     } else {
         type = m_statTab;
     };
@@ -472,11 +364,6 @@ void StatsOverviewPage::loadStatTab(ProfileTabs type) {
 
         toggler->setEnabled(!toggler->isToggled());
     };
-}
-
-void StatsOverviewPage::toggleOverviewCells(model::LeaderboardSection type) {
-    for (auto& cell : m_overviewCells) cell->toggleForMode(type);
-    m_overviewRow->updateLayout();
 }
 
 void StatsOverviewPage::onEnter() {
@@ -508,91 +395,37 @@ StatsOverviewPage* StatsOverviewPage::create(GJUserScore* score, model::ProfileH
     return nullptr;
 }
 
-std::optional<ZStringView> StatsNode::getSprite(model::LeaderboardStat type) noexcept {
-    switch (type) {
-        default: return std::nullopt;
+CCNode* gsv::ui::addGenericMenu(CCNode* to, CCSize const& size, CCPoint const& anchorPoint, Anchor anchorPos, CCPoint const& anchorOffset) {
+    auto container = CCNode::create();
+    container->setAnchorPoint(anchorPoint);
+    container->setContentSize(size);
 
-        case model::LeaderboardStat::Stars: return "particle_47_001.png";
-        case model::LeaderboardStat::Moons: return "particle_208_001.png";
-        case model::LeaderboardStat::SecretCoins: return "particle_311_001.png";
-        case model::LeaderboardStat::UserCoins: return "particle_312_001.png";
-        case model::LeaderboardStat::Diamonds: return "particle_51_001.png";
-        case model::LeaderboardStat::TotalDemons: return "particle_60_001.png";
-        case model::LeaderboardStat::Dailies: return "particle_226_001.png";
-        case model::LeaderboardStat::Weeklies: return "weeklyEmoji.png"_spr;
-        case model::LeaderboardStat::Gauntlets: return "gauntletEmoji.png"_spr;
-    };
-}
-
-bool StatsNode::init(uint64_t amount, model::LeaderboardStat type, CCSize const& size) {
-    m_type = type;
-
-    if (!CCNode::init()) return false;
-
-    setContentSize(size);
-    setAnchorPoint({ 0.5f, 0.5f });
-
-    cue::attachBackground(
-        this,
+    auto bg = cue::attachBackground(
+        container,
         {
             .opacity = 128,
             .sidePadding = 0.0f,
             .verticalPadding = 0.0f,
-            .cornerRoundness = -0.25f,
-            .texture = "black-square.png"_gode,
+            .texture = "GJ_square06.png",
         }
     );
+    bg->setColor(NINESLICE_BROWN);
 
-    auto icon = CCSprite::createWithSpriteFrameName(getSprite(type)->c_str());
-    icon->setAnchorPoint({ 1.0f, 0.5f });
+    to->addChildAtPosition(container, anchorPos, anchorOffset);
 
-    icon->setScale((getContentHeight() - 5.0f) / icon->getScaledContentHeight());
+    auto menuLayout = cw::layout::createRow()
+                          ->setMainAxisAlignment(MainAxisAlignment::Even)
+                          ->setMainAxisScaling(AxisScaling::None)
+                          ->setCrossAxisScaling(AxisScaling::None)
+                          ->setMinRelativeScale(0.475f);
 
-    // we need a better func for commas probably
-    auto label = Label::create(GameToolbox::pointsToString(amount), "bigFont.fnt");
-    label->setLimitLabelWidth(getContentWidth() - icon->getScaledContentWidth() - 5.0f, 0.275f);
+    auto menu = CCNode::create();
+    menu->setID("main-menu");
+    menu->setAnchorPoint({ 0.5f, 0.5f });
+    menu->setContentSize(container->getContentSize() - 5.0f);
+    menu->setLayout(menuLayout);
 
-    auto node = CCNode::create();
-    node->setID("main-container");
-    node->setAnchorPoint({ 0.5f, 0.5f });
-    node->setContentSize(getContentSize() - 1.25f);
-    node->setLayout(cw::layout::createRow(2.5f));
+    container->addChildAtPosition(menu, Anchor::Center);
 
-    addChildAtPosition(node, Anchor::Center);
-
-    node->addChild(label);
-    node->addChild(icon);
-
-    node->updateLayout();
-
-    return true;
-}
-
-void StatsNode::toggleForMode(model::LeaderboardSection type) {
-    static std::unordered_map<model::LeaderboardStat, model::LeaderboardSection> const types{
-        { model::LeaderboardStat::Stars, model::LeaderboardSection::Classic },
-        { model::LeaderboardStat::Moons, model::LeaderboardSection::Platformer },
-        { model::LeaderboardStat::SecretCoins, model::LeaderboardSection::Overall },
-        { model::LeaderboardStat::UserCoins, model::LeaderboardSection::Overall },
-        { model::LeaderboardStat::Diamonds, model::LeaderboardSection::Overall },
-        { model::LeaderboardStat::TotalDemons, model::LeaderboardSection::Overall },
-        { model::LeaderboardStat::Dailies, model::LeaderboardSection::Classic },
-        { model::LeaderboardStat::Weeklies, model::LeaderboardSection::Classic },
-        { model::LeaderboardStat::Gauntlets, model::LeaderboardSection::Classic },
-    };
-
-    if (auto const it = types.find(m_type); it != types.end()) return setVisible((type == model::LeaderboardSection::Overall || it->second == model::LeaderboardSection::Overall) || it->second == type);
-
-    setVisible(false);
-}
-
-StatsNode* StatsNode::create(uint64_t amount, model::LeaderboardStat type, CCSize const& size) {
-    auto ret = new StatsNode();
-    if (ret->init(amount, type, size)) {
-        ret->autorelease();
-        return ret;
-    };
-
-    delete ret;
-    return nullptr;
+    return menu;
 }

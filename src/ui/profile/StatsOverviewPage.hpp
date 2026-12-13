@@ -2,7 +2,7 @@
 
 #include "StatsMenus.hpp"
 
-#include <web/API.hpp>
+#include <web/types/Leaderboard.hpp>
 
 #include <Geode/ui/Style.hpp>
 #include <Geode/ui/Toggler.hpp>
@@ -10,7 +10,7 @@
 using namespace geode::prelude;
 
 namespace gsv::ui {
-    enum class ProfileTabs : uint8_t {
+    enum class ProfileStatsTabs : uint8_t {
         Overview,
         Completions,
         Opinions,
@@ -19,46 +19,25 @@ namespace gsv::ui {
         History,
     };
 
-    class StatsNode final : public CCNode {
-        model::LeaderboardStat m_type;
-
-    protected:
-        std::optional<ZStringView> getSprite(model::LeaderboardStat type) noexcept;
-
-        bool init(uint64_t amount, model::LeaderboardStat type, CCSize const& size);
-
-    public:
-        static StatsNode* create(uint64_t amount, model::LeaderboardStat type, CCSize const& size);
-
-        void toggleForMode(model::LeaderboardSection type);
-    };
-
     class StatsOverviewPage final : public Popup {
     private:
-        model::ProfileOverview m_profile;
+        int64_t m_gdID = -1;
 
         model::LeaderboardSection m_tab;
-        ProfileTabs m_statTab;
+        ProfileStatsTabs m_statTab;
 
         std::unordered_map<model::LeaderboardSection, Ref<GeodeTabSprite>> m_tabs;
 
-        std::unordered_map<ProfileTabs, Ref<Toggler>> m_statTabs;
-        std::unordered_map<ProfileTabs, Ref<StatsMenuBase>> m_statMenus;
+        std::unordered_map<ProfileStatsTabs, Ref<Toggler>> m_statTabs;
+        std::unordered_map<ProfileStatsTabs, Ref<StatsMenuBase>> m_statMenus;
 
-        // for the top bar with all the stats
-        async::TaskHolder<APIResult<model::ProfileOverview>> m_overviewTask;
-        asp::SmallVec<Ref<StatsNode>, 9> m_overviewCells;
-        CCNode* m_overviewRow;
+        void addStatMenu(ProfileStatsTabs tab, StatsMenuBase* menu);
 
     protected:
-        CCNode* createMenu(CCSize const& size, CCPoint const& anchorPoint, Anchor anchorPos, CCPoint const& anchorOffset = {});
-
-        void addStatMenu(ProfileTabs tab, StatsMenuBase* menu);
+        Ref<StatsMenuBase> lazyLoadStatMenu(ProfileStatsTabs tab);
 
         void loadTab(model::LeaderboardSection type);
-        void loadStatTab(ProfileTabs type);
-
-        void toggleOverviewCells(model::LeaderboardSection type);
+        void loadStatTab(ProfileStatsTabs type);
 
         void onEnter() override;
 
@@ -67,4 +46,6 @@ namespace gsv::ui {
     public:
         static StatsOverviewPage* create(GJUserScore* score, model::ProfileHeader const* header);
     };
+
+    CCNode* addGenericMenu(CCNode* to, CCSize const& size, CCPoint const& anchorPoint, Anchor anchorPos, CCPoint const& anchorOffset = {});
 };

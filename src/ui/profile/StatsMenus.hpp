@@ -1,6 +1,10 @@
 #pragma once
 
+#include "StatsNode.hpp"
+
 #include <web/API.hpp>
+
+#include <Geode/utils/cocos.hpp>
 
 #include <Geode/cocos/base_nodes/CCNode.h>
 #include <Geode/cocos/cocoa/CCGeometry.h>
@@ -20,7 +24,9 @@ namespace gsv::ui {
         model::LeaderboardSection m_sectionType;
 
     protected:
-        void loadMode(model::LeaderboardSection mode);
+        CCLayer* m_mainLayer;
+
+        virtual void loadMode(model::LeaderboardSection mode);
 
         virtual void setupOverall() = 0;
         virtual void setupClassic() = 0;
@@ -36,28 +42,37 @@ namespace gsv::ui {
 
     class StatsMenuOverall final : public StatsMenuBase {
     private:
-        model::ProfileOverview const* m_profile;
+        std::optional<model::ProfileOverview> m_profile = std::nullopt;
+
+        async::TaskHolder<APIResult<model::ProfileOverview>> m_task;
+        asp::SmallVec<Ref<StatsNode>, 9> m_overviewCells;
+        CCNode* m_overviewRow;
 
         CCNode* createScoreFrame(CCSize const& size, model::LeaderboardSection mode);
+        void toggleOverviewCells(model::LeaderboardSection type);
 
     protected:
+        void loadMode(model::LeaderboardSection mode) override;
+
         void setupOverall() override;
         void setupClassic() override;
         void setupPlat() override;
 
-        bool init(model::ProfileOverview const* profile, model::LeaderboardSection mode, CCSize const& size);
+        bool init(int64_t id, model::LeaderboardSection mode, CCSize const& size);
 
     public:
-        static StatsMenuOverall* create(model::ProfileOverview const* profile, model::LeaderboardSection mode, CCSize const& size);
+        static StatsMenuOverall* create(int64_t id, model::LeaderboardSection mode, CCSize const& size);
     };
 
     class StatsMenuCompletions final : public StatsMenuBase {
     private:
-        model::ProfileCompletionsSummary m_profile;
+        std::optional<model::ProfileCompletionsSummary> m_profile = std::nullopt;
 
         async::TaskHolder<APIResult<model::ProfileCompletionsSummary>> m_task;
 
     protected:
+        void loadMode(model::LeaderboardSection mode) override;
+
         void setupOverall() override;
         void setupClassic() override;
         void setupPlat() override;
