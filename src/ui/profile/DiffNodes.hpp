@@ -25,6 +25,8 @@ namespace gsv::ui {
         };
 
     private:
+        model::LevelDifficultyFilter m_diff = model::LevelDifficultyFilter::AnyDemon;
+
         DiffMenuCallback m_callback = nullptr;
         Mode m_mode;
 
@@ -60,6 +62,9 @@ namespace gsv::ui {
                     createSpr(spr, false),
                     createSpr(spr, true),
                     [this, mode, diff = data.diff](Toggler*, bool toggled) {
+                        m_diff = toggled ? diff : model::LevelDifficultyFilter::AnyDemon;
+                        m_callback(diff);
+
                         if (m_mode == Mode::All && diff == model::LevelDifficultyFilter::AnyDemon) {
                             for (auto& [d, menu] : m_menus) menu->setVisible(!menu->isVisible());
 
@@ -68,8 +73,6 @@ namespace gsv::ui {
                             };
 
                             return;
-                        } else {
-                            if (m_callback) m_callback(diff);
                         };
 
                         if (toggled) {
@@ -96,5 +99,24 @@ namespace gsv::ui {
 
     public:
         static DiffMenu* create(float width, Mode mode, DiffMenuCallback callback);
+
+        model::LevelDifficultyFilter getDifficulty() const noexcept;
+    };
+
+    class DiffPortionNode final : public CCNode {
+    private:
+        CCSprite* m_diffSprite = nullptr;
+        CCProgressTimer* m_progressRadius;
+
+        void setupDiffSpr(model::LevelDifficultyFilter diff, bool anim = false);
+
+    protected:
+        bool init(model::LevelDifficultyFilter diff);
+
+    public:
+        static DiffPortionNode* create(model::LevelDifficultyFilter diff);
+
+        void setDifficulty(model::LevelDifficultyFilter diff);
+        void setPercent(float pc);
     };
 };

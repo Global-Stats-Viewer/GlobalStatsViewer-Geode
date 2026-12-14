@@ -1,6 +1,7 @@
 #pragma once
 
 #include "StatsNode.hpp"
+#include "DiffNodes.hpp"
 
 #include <web/API.hpp>
 
@@ -69,6 +70,9 @@ namespace gsv::ui {
         std::optional<model::ProfileCompletionsSummary> m_profile = std::nullopt;
 
         async::TaskHolder<APIResult<model::ProfileCompletionsSummary>> m_task;
+
+        DiffPortionNode* m_diffPercent;
+        DiffMenu* m_diffMenu;
 
     protected:
         void loadMode(model::LeaderboardSection mode) override;

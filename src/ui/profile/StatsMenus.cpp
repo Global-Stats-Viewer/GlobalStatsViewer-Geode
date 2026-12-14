@@ -1,6 +1,6 @@
 #include "StatsMenus.hpp"
 
-#include "DiffMenu.hpp"
+#include "DiffNodes.hpp"
 #include "StatsOverviewPage.hpp"
 
 #include <gsv.hpp>
@@ -14,7 +14,9 @@
 
 #include <Geode/Bindings.hpp>
 #include <Geode/ui/Label.hpp>
+
 #include <Geode/cocos/misc_nodes/CCClippingNode.h>
+#include <Geode/cocos/misc_nodes/CCProgressTimer.h>
 
 #include <rhatt/util/colors.hpp>
 #include <rhatt/util/strings.hpp>
@@ -430,16 +432,24 @@ bool StatsMenuCompletions::init(int64_t id, model::LeaderboardSection mode, CCSi
         API::get().getProfileCompletionsSummary(
             model::ProfileID::gd(id)
         ),
-        [](APIResult<model::ProfileCompletionsSummary> res) {
+        [this](APIResult<model::ProfileCompletionsSummary> res) {
+            if (res.isOk()) m_profile = std::move(res).unwrap();
 
+            loadMode(getMode());
         }
     );
 
-    auto diffs = DiffMenu::create(getContentWidth(), DiffMenu::Mode::All, nullptr);
-    diffs->setID("difficulty-menu");
-    diffs->setAnchorPoint({ 0.5f, 0.0f });
+    m_diffMenu = DiffMenu::create(
+        getContentWidth(),
+        DiffMenu::Mode::All,
+        [this](model::LevelDifficultyFilter diff) {
+            m_diffPercent->setDifficulty(diff);
+        }
+    );
+    m_diffMenu->setID("difficulty-menu");
+    m_diffMenu->setAnchorPoint({ 0.5f, 0.0f });
 
-    addChildAtPosition(diffs, Anchor::Bottom);
+    addChildAtPosition(m_diffMenu, Anchor::Bottom);
 
     return true;
 }
@@ -450,6 +460,11 @@ void StatsMenuCompletions::loadMode(model::LeaderboardSection mode) {
 }
 
 void StatsMenuCompletions::setupOverall() {
+    m_diffPercent = DiffPortionNode::create(m_diffMenu->getDifficulty());
+    m_diffPercent->setAnchorPoint({ 0.0f, 0.5f });
+    m_diffPercent->setPercent(65.0f);
+
+    m_mainLayer->addChildAtPosition(m_diffPercent, Anchor::Left, { 0.0f, 20.0f });
 }
 
 void StatsMenuCompletions::setupClassic() {
