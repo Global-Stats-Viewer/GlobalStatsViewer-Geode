@@ -16,8 +16,19 @@ namespace gsv::ui {
     ZStringView getDiffSprite(model::LevelDifficultyFilter diff, bool na = false) noexcept;
     ccColor3B getDiffColor(model::LevelDifficultyFilter diff) noexcept;
 
+    enum class ListPlatform : uint8_t {
+        GSV,
+        AREDL,
+        Pointercrate,
+        Pemonlist,
+        Champions,
+    };
+
+    CCSprite* createArrowBtn(ListPlatform type, float rotation);
+
     cue::PlayerIcon* createPlayerIcon(GJUserScore* user, std::optional<model::IconSet> const& icons);
 
     static constexpr ccColor3B NINESLICE_BROWN{ 104, 58, 35 };
 
+    bool isWindowWide() noexcept;
 };

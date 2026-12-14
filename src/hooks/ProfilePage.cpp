@@ -2,12 +2,15 @@
 
 #include <web/API.hpp>
 
+#include <ui/util.hpp>
 #include <ui/profile/StatsOverviewPage.hpp>
 
-#include <Geode/modify/ProfilePage.hpp>
-#include <Geode/binding/GJUserScore.hpp>
 #include <Geode/ui/Button.hpp>
 #include <Geode/ui/ProcessPopup.hpp>
+
+#include <Geode/binding/GJUserScore.hpp>
+
+#include <Geode/modify/ProfilePage.hpp>
 
 using namespace geode::prelude;
 using namespace gsv::prelude;
@@ -42,16 +45,18 @@ class $modify(ProfilePage) {
             );
         };
 
-        auto arrowBtn = Button::createWithSpriteFrameName(
-            "GSV_arrow.png"_spr,
-            [f, score, spawnTask](auto) {
+        auto winWide = isWindowWide();
+
+        auto arrowBtn = Button::createWithNode(
+            createArrowBtn(ListPlatform::GSV, winWide ? 0.0f : 90.0f),
+            [f, score, winWide, spawnTask](auto) {
                 if (f->m_profile.has_value()) return StatsOverviewPage::create(score, &f->m_profile.value())->show();
                 spawnTask();
 
-                auto progress = Ref(ProcessPopup::create("Loading profile..."));
+                auto progress = ProcessPopup::create("Loading profile...");
                 progress->show();
 
-                f->m_callback = [f, progress, score](APIResult<model::ProfileHeader> res) {
+                f->m_callback = [f, progress = Ref(progress), score](APIResult<model::ProfileHeader> res) {
                     if (res.isOk()) {
                         f->m_profile = std::move(res).unwrap();
                         StatsOverviewPage::create(score, &f->m_profile.value())->show();
@@ -71,6 +76,10 @@ class $modify(ProfilePage) {
 
         spawnTask();
 
-        addChildAtPosition(arrowBtn, Anchor::Right, { -(arrowBtn->getScaledContentWidth() * 0.675f), 0.0f }, false);
+        if (winWide) {
+            addChildAtPosition(arrowBtn, Anchor::Right, { -(arrowBtn->getScaledContentWidth() * 0.675f), 0.0f }, false);
+        } else {
+            addChildAtPosition(arrowBtn, Anchor::Bottom, { 0.0f, arrowBtn->getScaledContentHeight() * 0.55f }, false);
+        }
     }
 };

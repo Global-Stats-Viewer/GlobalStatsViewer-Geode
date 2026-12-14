@@ -374,7 +374,9 @@ void StatsOverviewPage::onEnter() {
         m_mainLayer->setScale(1.0f);
 
         auto const winSize = CCDirector::sharedDirector()->getWinSize();
-        m_mainLayer->setPosition((winSize.width / 2.0f) + 96.0f, winSize.height / 2.0f);
+
+        auto const pos = isWindowWide() ? CCPoint{ (winSize.width / 2.0f) + 96.0f, winSize.height / 2.0f } : CCPoint{ winSize.width / 2.0f, (winSize.height / 2.0f) - 96.0f };
+        m_mainLayer->setPosition(pos);
 
         m_mainLayer->runAction(
             CCEaseElasticOut::create(

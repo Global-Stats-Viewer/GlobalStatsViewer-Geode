@@ -34,6 +34,44 @@ std::optional<ZStringView> gsv::ui::getBadgeSprite(model::Badge badge) noexcept 
     return std::nullopt;
 }
 
+CCSprite* gsv::ui::createArrowBtn(ListPlatform type, float rotation) {
+    rotation = std::clamp(rotation, 0.0f, 360.0f);
+
+    static constexpr auto getBase = [](ListPlatform type) -> ZStringView {
+        switch (type) {
+            default: return "GJ_arrow_01_001.png";
+
+            case ListPlatform::GSV: return "GSV_arrow.png"_spr;
+            case ListPlatform::AREDL: return "AREDL_arrow.png"_spr;
+            case ListPlatform::Pointercrate: return "DL_arrow.png"_spr;
+            case ListPlatform::Pemonlist: return "PL_arrow.png"_spr;
+            case ListPlatform::Champions: return "Champions_arrow.png"_spr;
+        };
+    };
+
+    static constexpr auto getIcon = [](ListPlatform type) -> ZStringView {
+        switch (type) {
+            default: return "GJ_arrow_01_001.png";
+
+            case ListPlatform::GSV: return "GSV_icon.png"_spr;
+            case ListPlatform::AREDL: return "AREDL_icon.png"_spr;
+            case ListPlatform::Pointercrate: return "DL_icon.png"_spr;
+            case ListPlatform::Pemonlist: return "PL_icon.png"_spr;
+            case ListPlatform::Champions: return "Champions_icon.png"_spr;
+        };
+    };
+
+    auto base = CCSprite::createWithSpriteFrameName(getBase(type).c_str());
+    base->setRotation(rotation);
+
+    auto icon = CCSprite::createWithSpriteFrameName(getIcon(type).c_str());
+    icon->setRotation(-rotation);
+
+    base->addChildAtPosition(icon, Anchor::Center, { 3.75f, 1.0f });
+
+    return base;
+}
+
 cue::PlayerIcon* gsv::ui::createPlayerIcon(GJUserScore* user, std::optional<model::IconSet> const& icons) {
     std::array ids = {
         user->m_playerCube,
@@ -120,4 +158,9 @@ ccColor3B gsv::ui::getDiffColor(model::LevelDifficultyFilter diff) noexcept {
         case LevelDifficultyFilter::InsaneDemon: return cw::colors::darkCrimson;
         case LevelDifficultyFilter::ExtremeDemon: return cw::colors::darkMaroon;
     }
+}
+
+bool gsv::ui::isWindowWide() noexcept {
+    auto const size = CCDirector::sharedDirector()->getWinSize();
+    return (size.width / size.height) >= 1.7f;
 }
