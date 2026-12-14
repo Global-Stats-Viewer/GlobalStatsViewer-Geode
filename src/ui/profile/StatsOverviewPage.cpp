@@ -113,7 +113,7 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
         }
     );
 
-    m_mainLayer->addChildAtPosition(playerNode, Anchor::Top, { 0.0f, -37.5f });
+    m_mainLayer->addChildAtPosition(playerNode, Anchor::Top, { 0.0f, -35.0f });
 
     auto playerIcon = createPlayerIcon(score, header->gdIcons);
 
@@ -320,13 +320,16 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
 Ref<StatsMenuBase> StatsOverviewPage::lazyLoadStatMenu(ProfileStatsTabs tab) {
     if (auto const it = m_statMenus.find(tab); it != m_statMenus.end()) return it->second;
 
-    CCSize const menuSize{ m_mainLayer->getContentWidth() - PADDING_X, 147.5f };
+    CCSize const menuSize{ m_mainLayer->getContentWidth() - PADDING_X, 150.0f };
 
     switch (tab) {
         default: return nullptr;
 
-        case ProfileStatsTabs::Overview: addStatMenu(tab, StatsMenuOverall::create(m_gdID, m_tab, menuSize)); break;
-        case ProfileStatsTabs::Completions: addStatMenu(tab, StatsMenuCompletions::create(m_gdID, m_tab, menuSize)); break;
+#define ADD_MENU(T) addStatMenu(tab, T::create(m_gdID, m_tab, menuSize))
+
+        case ProfileStatsTabs::Overview: ADD_MENU(StatsMenuOverall); break;
+        case ProfileStatsTabs::Completions: ADD_MENU(StatsMenuCompletions); break;
+        case ProfileStatsTabs::Created: ADD_MENU(StatsMenuCreated); break;
     };
 
     if (auto const it = m_statMenus.find(tab); it != m_statMenus.end()) return it->second;
