@@ -1,4 +1,4 @@
-#include "DiffMenu.hpp"
+#include "DiffNodes.hpp"
 
 #include "../util.hpp"
 
@@ -119,9 +119,85 @@ CCNode* DiffMenu::createMenu(Mode mode, std::string id) {
     return menu;
 }
 
+model::LevelDifficultyFilter DiffMenu::getDifficulty() const noexcept {
+    return m_diff;
+}
+
 DiffMenu* DiffMenu::create(float width, Mode mode, DiffMenuCallback callback) {
     auto ret = new DiffMenu();
     if (ret->init(width, mode, std::move(callback))) {
+        ret->autorelease();
+        return ret;
+    };
+
+    delete ret;
+    return nullptr;
+}
+
+bool DiffPortionNode::init(model::LevelDifficultyFilter diff) {
+    if (!CCNode::init()) return false;
+
+    setAnchorPoint({ 0.5f, 0.5f });
+
+    auto progressSpr = CCSprite::createWithSpriteFrameName("d_circle_01_001.png");
+
+    m_progressRadius = CCProgressTimer::create(progressSpr);
+    m_progressRadius->setAnchorPoint({ 0.5f, 0.5f });
+    m_progressRadius->ignoreAnchorPointForPosition(false);
+    m_progressRadius->setType(kCCProgressTimerTypeRadial);
+    m_progressRadius->setColor(getDiffColor(diff));
+
+    auto progressFg = CCSprite::createWithSpriteFrameName("d_circle_01_001.png");
+    progressFg->setColor(cw::colors::charcoal);
+
+    auto progressBg = CCSprite::createWithSpriteFrameName("d_circle_01_001.png");
+    progressBg->setColor(cw::colors::black);
+
+    cue::rescaleToMatch(m_progressRadius, 65.0f);
+    cue::rescaleToMatch(progressFg, 65.0f);
+    cue::rescaleToMatch(progressBg, 75.0f);
+
+    addChildAtPosition(progressBg, Anchor::Center);
+    addChildAtPosition(progressFg, Anchor::Center);
+    addChildAtPosition(m_progressRadius, Anchor::Center);
+
+    setupDiffSpr(diff, true);
+
+    setContentSize(progressBg->getScaledContentSize());
+    updateLayout();
+
+    return true;
+}
+
+void DiffPortionNode::setupDiffSpr(model::LevelDifficultyFilter diff, bool anim) {
+    cue::resetNode(m_diffSprite);
+
+    m_diffSprite = CCSprite::createWithSpriteFrameName(getDiffSprite(diff, true).c_str());
+    m_diffSprite->setID("difficulty-icon");
+    m_diffSprite->setScale(anim ? 0.0f : 2.0f);
+    m_diffSprite->setZOrder(9);
+
+    addChildAtPosition(m_diffSprite, Anchor::Center);
+
+    if (anim) m_diffSprite->runAction(
+        CCEaseExponentialInOut::create(
+            CCScaleTo::create(0.325f, 2.0f)
+        )
+    );
+}
+
+void DiffPortionNode::setDifficulty(model::LevelDifficultyFilter diff) {
+    setupDiffSpr(diff);
+    m_progressRadius->setColor(getDiffColor(diff));
+}
+
+void DiffPortionNode::setPercent(float pc) {
+    m_progressRadius->setPercentage(pc);
+}
+
+DiffPortionNode* DiffPortionNode::create(model::LevelDifficultyFilter diff) {
+    auto ret = new DiffPortionNode();
+    if (ret->init(diff)) {
         ret->autorelease();
         return ret;
     };

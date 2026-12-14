@@ -25,11 +25,13 @@ namespace gsv::ui {
         };
 
     private:
+        model::LevelDifficultyFilter m_diff = model::LevelDifficultyFilter::AnyDemon;
+
         DiffMenuCallback m_callback = nullptr;
         Mode m_mode;
 
         std::unordered_map<Mode, Ref<CCNode>> m_menus;
-        std::unordered_map<model::LevelDifficultyFilter, Ref<Toggler>> m_toggles;
+        std::unordered_map<Mode, std::unordered_map<model::LevelDifficultyFilter, Ref<Toggler>>> m_toggles;
 
         struct DiffData {
             ZStringView sprite;
@@ -40,7 +42,7 @@ namespace gsv::ui {
         void addDiffBtns(CCNode* menu, Mode mode, std::array<DiffData, S> const& array) {
             m_menus[mode] = menu;
 
-            auto const createSpr = [](ZStringView data, bool on) {
+            static auto const createSpr = [](ZStringView data, bool on) {
                 auto spr = CCSprite::createWithSpriteFrameName(data.c_str());
                 if (!on) spr->setColor(cw::colors::gray);
 
@@ -59,22 +61,30 @@ namespace gsv::ui {
                 auto toggle = Toggler::create(
                     createSpr(spr, false),
                     createSpr(spr, true),
-                    [this, mode, diff = data.diff](Toggler* sender, bool toggled) {
+                    [this, mode, diff = data.diff](Toggler*, bool toggled) {
+                        m_diff = toggled ? diff : model::LevelDifficultyFilter::AnyDemon;
+                        m_callback(diff);
+
                         if (m_mode == Mode::All && diff == model::LevelDifficultyFilter::AnyDemon) {
-                            sender->setToggled(false);
                             for (auto& [d, menu] : m_menus) menu->setVisible(!menu->isVisible());
-                        } else {
-                            if (m_callback) m_callback(diff);
+
+                            for (auto const& [menuMode, toggles] : m_toggles) {
+                                if (auto const any = toggles.find(model::LevelDifficultyFilter::AnyDemon); any != toggles.end()) any->second->setToggled(menuMode == Mode::Demons);
+                            };
+
+                            return;
                         };
 
                         if (toggled) {
-                            for (auto const& [d, t] : m_toggles) t->setToggled(diff == d);
+                            for (auto const& [d, t] : m_toggles[mode]) t->setToggled((diff == model::LevelDifficultyFilter::AnyDemon) ? mode == Mode::Demons : diff == d);
                         };
                     }
                 );
                 toggle->setScaleMultiplier(1.25f);
 
-                m_toggles[data.diff] = toggle;
+                m_toggles[mode][data.diff] = toggle;
+
+                if (data.diff == model::LevelDifficultyFilter::AnyDemon) toggle->setToggled(mode == Mode::Demons);
 
                 menu->addChild(toggle);
             };
@@ -89,5 +99,24 @@ namespace gsv::ui {
 
     public:
         static DiffMenu* create(float width, Mode mode, DiffMenuCallback callback);
+
+        model::LevelDifficultyFilter getDifficulty() const noexcept;
+    };
+
+    class DiffPortionNode final : public CCNode {
+    private:
+        CCSprite* m_diffSprite = nullptr;
+        CCProgressTimer* m_progressRadius;
+
+        void setupDiffSpr(model::LevelDifficultyFilter diff, bool anim = false);
+
+    protected:
+        bool init(model::LevelDifficultyFilter diff);
+
+    public:
+        static DiffPortionNode* create(model::LevelDifficultyFilter diff);
+
+        void setDifficulty(model::LevelDifficultyFilter diff);
+        void setPercent(float pc);
     };
 };

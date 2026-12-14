@@ -6,6 +6,7 @@
 #include <cue/Util.hpp>
 
 #include <rhatt/ui/layout.hpp>
+#include <rhatt/util/colors.hpp>
 
 #include <Geode/loader/Mod.hpp>
 
@@ -74,4 +75,49 @@ std::optional<std::reference_wrapper<const RankObject>> gsv::ui::getDataForRank(
     };
 
     return std::nullopt;
+}
+
+ZStringView gsv::ui::getDiffSprite(model::LevelDifficultyFilter diff, bool na) noexcept {
+    using model::LevelDifficultyFilter;
+
+    if (na && diff == model::LevelDifficultyFilter::AnyDemon) return "diffIcon_00_btn_001.png";
+
+    static std::unordered_map<LevelDifficultyFilter, ZStringView> const diffs{
+        { LevelDifficultyFilter::Auto, "diffIcon_auto_btn_001.png" },
+        { LevelDifficultyFilter::Easy, "diffIcon_01_btn_001.png" },
+        { LevelDifficultyFilter::Normal, "diffIcon_02_btn_001.png" },
+        { LevelDifficultyFilter::Hard, "diffIcon_03_btn_001.png" },
+        { LevelDifficultyFilter::Harder, "diffIcon_04_btn_001.png" },
+        { LevelDifficultyFilter::Insane, "diffIcon_05_btn_001.png" },
+        { LevelDifficultyFilter::AnyDemon, "totalDemons.png"_spr },
+        { LevelDifficultyFilter::EasyDemon, "diffIcon_07_btn_001.png" },
+        { LevelDifficultyFilter::MediumDemon, "diffIcon_08_btn_001.png" },
+        { LevelDifficultyFilter::HardDemon, "diffIcon_06_btn_001.png" },
+        { LevelDifficultyFilter::InsaneDemon, "diffIcon_09_btn_001.png" },
+        { LevelDifficultyFilter::ExtremeDemon, "diffIcon_10_btn_001.png" },
+    };
+
+    if (auto const it = diffs.find(diff); it != diffs.end()) return it->second;
+
+    return "diffIcon_00_btn_001.png";
+}
+
+ccColor3B gsv::ui::getDiffColor(model::LevelDifficultyFilter diff) noexcept {
+    using model::LevelDifficultyFilter;
+
+    switch (diff) {
+        default: return cw::colors::silver;
+
+        case LevelDifficultyFilter::Auto: return cw::colors::gold;
+        case LevelDifficultyFilter::Easy: return cw::colors::blue;
+        case LevelDifficultyFilter::Normal: return cw::colors::lime;
+        case LevelDifficultyFilter::Hard: return cw::colors::yellow;
+        case LevelDifficultyFilter::Harder: return cw::colors::red;
+        case LevelDifficultyFilter::Insane: return cw::colors::pink;
+        case LevelDifficultyFilter::EasyDemon: return cw::colors::plum;
+        case LevelDifficultyFilter::MediumDemon: return cw::colors::darkRose;
+        case LevelDifficultyFilter::HardDemon: return cw::colors::maroon;
+        case LevelDifficultyFilter::InsaneDemon: return cw::colors::darkCrimson;
+        case LevelDifficultyFilter::ExtremeDemon: return cw::colors::darkMaroon;
+    }
 }

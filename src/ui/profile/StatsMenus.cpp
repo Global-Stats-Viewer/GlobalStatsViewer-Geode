@@ -1,6 +1,7 @@
 #include "StatsMenus.hpp"
 
-#include "DiffMenu.hpp"
+#include "DiffNodes.hpp"
+#include "StatsOverviewPage.hpp"
 
 #include <gsv.hpp>
 
@@ -13,7 +14,9 @@
 
 #include <Geode/Bindings.hpp>
 #include <Geode/ui/Label.hpp>
+
 #include <Geode/cocos/misc_nodes/CCClippingNode.h>
+#include <Geode/cocos/misc_nodes/CCProgressTimer.h>
 
 #include <rhatt/util/colors.hpp>
 #include <rhatt/util/strings.hpp>
@@ -31,15 +34,22 @@ bool StatsMenuBase::init(model::LeaderboardSection mode, CCSize const& size) {
     if (!CCNode::init()) return false;
 
     setContentSize(size);
-    setAnchorPoint({ 0.5f, 0.5f });
+    setAnchorPoint({ 0.5f, 0.0f });
     ignoreAnchorPointForPosition(false);
+
+    m_mainLayer = CCLayer::create();
+    m_mainLayer->setID("main-layer");
+    m_mainLayer->setAnchorPoint({ 0.5f, 0.5f });
+    m_mainLayer->setContentSize(getContentSize());
+    m_mainLayer->ignoreAnchorPointForPosition(false);
+
+    addChildAtPosition(m_mainLayer, Anchor::Center);
 
     return true;
 }
 
 void StatsMenuBase::loadMode(model::LeaderboardSection mode) {
-    m_sectionType = mode;
-    removeAllChildren();
+    m_mainLayer->removeAllChildren();
 
     switch (mode) {
         default: return;
@@ -51,6 +61,9 @@ void StatsMenuBase::loadMode(model::LeaderboardSection mode) {
 }
 
 void StatsMenuBase::setMode(model::LeaderboardSection mode) {
+    if (mode == m_sectionType) return;
+
+    m_sectionType = mode;
     loadMode(mode);
 }
 
@@ -58,14 +71,89 @@ model::LeaderboardSection StatsMenuBase::getMode() const noexcept {
     return m_sectionType;
 }
 
-bool StatsMenuOverall::init(model::ProfileOverview const* profile, model::LeaderboardSection mode, cocos2d::CCSize const& size) {
-    m_profile = profile;
-
+bool StatsMenuOverall::init(int64_t id, model::LeaderboardSection mode, CCSize const& size) {
     if (!StatsMenuBase::init(mode, size)) return false;
 
     setID("overall-stats-menu");
 
+    m_overviewRow = addGenericMenu(
+        this,
+        { getContentWidth(), 18.75f },
+        { 0.5f, 1.0f },
+        Anchor::Top
+    );
+    m_overviewRow->getParent()->setID("stats-overview-container");
+    m_overviewRow->getLayout<SimpleAxisLayout>()->setGap(2.5f);
+
+    m_task.spawn(
+        API::get().getProfileOverview(model::ProfileID::gd(id)),
+        [this](APIResult<model::ProfileOverview> res) {
+            if (res.isErr()) return log::error("{}", res.unwrapErr().toString());
+
+            m_profile = std::move(res).unwrap();
+            auto const& ov = m_profile->overviewData.gd;
+
+            struct OverviewCellData {
+                uint64_t amount;
+                model::LeaderboardStat type;
+            };
+
+            auto const ovCells = std::array{
+                OverviewCellData{
+                    ov.stars,
+                    model::LeaderboardStat::Stars,
+                },
+                OverviewCellData{
+                    ov.moons,
+                    model::LeaderboardStat::Moons,
+                },
+                OverviewCellData{
+                    ov.secretCoins,
+                    model::LeaderboardStat::SecretCoins,
+                },
+                OverviewCellData{
+                    ov.userCoins,
+                    model::LeaderboardStat::UserCoins,
+                },
+                OverviewCellData{
+                    ov.diamonds,
+                    model::LeaderboardStat::Diamonds,
+                },
+                OverviewCellData{
+                    m_profile->overviewData.demonsTotal.value_or(0),
+                    model::LeaderboardStat::TotalDemons,
+                },
+                OverviewCellData{
+                    ov.dailies,
+                    model::LeaderboardStat::Dailies,
+                },
+                OverviewCellData{
+                    ov.weeklyDemons,
+                    model::LeaderboardStat::Weeklies,
+                },
+                OverviewCellData{
+                    ov.gauntlets + ov.gauntletDemons,
+                    model::LeaderboardStat::Gauntlets,
+                },
+            };
+
+            for (auto const& data : ovCells) {
+                auto cell = StatsNode::create(data.amount, data.type, { 45.0f, m_overviewRow->getContentHeight() });
+
+                m_overviewRow->addChild(cell);
+                m_overviewCells.emplace_back(cell);
+            };
+
+            loadMode(getMode());
+        }
+    );
+
     return true;
+}
+
+void StatsMenuOverall::toggleOverviewCells(model::LeaderboardSection type) {
+    for (auto& cell : m_overviewCells) cell->toggleForMode(type);
+    m_overviewRow->updateLayout();
 }
 
 CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::LeaderboardSection mode) {
@@ -80,7 +168,7 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
 
     auto frame = CCNode::create();
     frame->setID(std::move(id));
-    frame->setAnchorPoint({ 0.5f, 0.5f });
+    frame->setAnchorPoint({ 0.5f, 0.0f });
     frame->setContentSize(size);
 
     auto bg = cue::attachBackground(
@@ -294,32 +382,39 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
     return frame;
 }
 
+void StatsMenuOverall::loadMode(model::LeaderboardSection mode) {
+    if (!m_profile.has_value()) return;
+
+    toggleOverviewCells(mode);
+    StatsMenuBase::loadMode(mode);
+}
+
 void StatsMenuOverall::setupOverall() {
-    CCSize const size{ (getContentWidth() / 2.0f) - 2.5f, getContentHeight() };
+    CCSize const size{ (getContentWidth() / 2.0f) - 2.5f, getContentHeight() - m_overviewRow->getParent()->getScaledContentHeight() - 2.5f };
 
     auto classic = createScoreFrame(size, model::LeaderboardSection::Classic);
-    classic->setAnchorPoint({ 0.0f, 0.5f });
+    classic->setAnchorPoint({ 0.0f, 0.0f });
 
     auto plat = createScoreFrame(size, model::LeaderboardSection::Platformer);
-    plat->setAnchorPoint({ 1.0f, 0.5f });
+    plat->setAnchorPoint({ 1.0f, 0.0f });
 
-    addChildAtPosition(classic, Anchor::Left);
-    addChildAtPosition(plat, Anchor::Right);
+    m_mainLayer->addChildAtPosition(classic, Anchor::BottomLeft);
+    m_mainLayer->addChildAtPosition(plat, Anchor::BottomRight);
 }
 
 void StatsMenuOverall::setupClassic() {
-    auto classic = createScoreFrame(getContentSize(), model::LeaderboardSection::Classic);
-    addChildAtPosition(classic, Anchor::Center);
+    auto classic = createScoreFrame({ getContentWidth(), getContentHeight() - m_overviewRow->getParent()->getScaledContentHeight() - 2.5f }, model::LeaderboardSection::Classic);
+    m_mainLayer->addChildAtPosition(classic, Anchor::Bottom);
 }
 
 void StatsMenuOverall::setupPlat() {
-    auto plat = createScoreFrame(getContentSize(), model::LeaderboardSection::Platformer);
-    addChildAtPosition(plat, Anchor::Center);
+    auto plat = createScoreFrame({ getContentWidth(), getContentHeight() - m_overviewRow->getParent()->getScaledContentHeight() - 5.0f }, model::LeaderboardSection::Platformer);
+    m_mainLayer->addChildAtPosition(plat, Anchor::Bottom);
 }
 
-StatsMenuOverall* StatsMenuOverall::create(model::ProfileOverview const* profile, model::LeaderboardSection mode, cocos2d::CCSize const& size) {
+StatsMenuOverall* StatsMenuOverall::create(int64_t id, model::LeaderboardSection mode, CCSize const& size) {
     auto ret = new StatsMenuOverall();
-    if (ret->init(profile, mode, size)) {
+    if (ret->init(id, mode, size)) {
         ret->autorelease();
         return ret;
     };
@@ -337,21 +432,39 @@ bool StatsMenuCompletions::init(int64_t id, model::LeaderboardSection mode, CCSi
         API::get().getProfileCompletionsSummary(
             model::ProfileID::gd(id)
         ),
-        [](APIResult<model::ProfileCompletionsSummary> res) {
+        [this](APIResult<model::ProfileCompletionsSummary> res) {
+            if (res.isOk()) m_profile = std::move(res).unwrap();
 
+            loadMode(getMode());
         }
     );
 
-    auto diffs = DiffMenu::create(getContentWidth(), DiffMenu::Mode::All, nullptr);
-    diffs->setID("difficulty-menu");
-    diffs->setAnchorPoint({ 0.5f, 0.0f });
+    m_diffMenu = DiffMenu::create(
+        getContentWidth(),
+        DiffMenu::Mode::All,
+        [this](model::LevelDifficultyFilter diff) {
+            m_diffPercent->setDifficulty(diff);
+        }
+    );
+    m_diffMenu->setID("difficulty-menu");
+    m_diffMenu->setAnchorPoint({ 0.5f, 0.0f });
 
-    addChildAtPosition(diffs, Anchor::Bottom);
+    addChildAtPosition(m_diffMenu, Anchor::Bottom);
 
     return true;
 }
 
+void StatsMenuCompletions::loadMode(model::LeaderboardSection mode) {
+    if (!m_profile.has_value()) return;
+    StatsMenuBase::loadMode(mode);
+}
+
 void StatsMenuCompletions::setupOverall() {
+    m_diffPercent = DiffPortionNode::create(m_diffMenu->getDifficulty());
+    m_diffPercent->setAnchorPoint({ 0.0f, 0.5f });
+    m_diffPercent->setPercent(65.0f);
+
+    m_mainLayer->addChildAtPosition(m_diffPercent, Anchor::Left, { 0.0f, 20.0f });
 }
 
 void StatsMenuCompletions::setupClassic() {
