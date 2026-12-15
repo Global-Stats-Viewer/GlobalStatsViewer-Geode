@@ -454,17 +454,49 @@ bool StatsMenuCompletions::init(int64_t id, model::LeaderboardSection mode, CCSi
     return true;
 }
 
+void StatsMenuCompletions::createInterface() {
+    auto bg = cue::createBackground(
+        { m_mainLayer->getContentWidth() / 2.0f, m_mainLayer->getContentHeight() - m_diffMenu->getScaledContentHeight() - 2.5f },
+        {
+            .opacity = 128,
+            .sidePadding = 0.0f,
+            .verticalPadding = 0.0f,
+            .texture = "black-square.png"_gode,
+            .zOrder = 9,
+            .id = "",
+        }
+    );
+    bg->setAnchorPoint({ 0.0f, 1.0f });
+
+    m_mainLayer->addChildAtPosition(bg, Anchor::TopLeft);
+
+    m_diffPercent = DiffPortionNode::create(m_diffMenu->getDifficulty());
+    m_diffPercent->setAnchorPoint({ 0.0f, 0.5f });
+    m_diffPercent->setPercent(65.0f);
+
+    bg->addChildAtPosition(m_diffPercent, Anchor::Left, { 8.75f, 0.0f });
+
+    auto completionsIcon = CCSprite::createWithSpriteFrameName("GJ_completesIcon_001.png");
+    completionsIcon->setAnchorPoint({ 1.0f, 0.5f });
+
+    cue::rescaleToMatch(completionsIcon, 27.5f);
+
+    bg->addChildAtPosition(completionsIcon, Anchor::Right, { -8.75f, 0.0f });
+
+    m_completionsLabel = Label::create(GameToolbox::pointsToString(m_profile->player.na.value_or(67727)), "bigFont.fnt");
+    m_completionsLabel->setScale(0.625f);
+    m_completionsLabel->setAnchorPoint({ 1.0f, 0.5f });
+
+    bg->addChildAtPosition(m_completionsLabel, Anchor::Right, { -(completionsIcon->getScaledContentWidth()) - 12.5f, 0.0f });
+}
+
 void StatsMenuCompletions::loadMode(model::LeaderboardSection mode) {
     if (!m_profile.has_value()) return;
     StatsMenuBase::loadMode(mode);
 }
 
 void StatsMenuCompletions::setupOverall() {
-    m_diffPercent = DiffPortionNode::create(m_diffMenu->getDifficulty());
-    m_diffPercent->setAnchorPoint({ 0.0f, 0.5f });
-    m_diffPercent->setPercent(65.0f);
-
-    m_mainLayer->addChildAtPosition(m_diffPercent, Anchor::Left, { 0.0f, 20.0f });
+    createInterface();
 }
 
 void StatsMenuCompletions::setupClassic() {
@@ -495,7 +527,6 @@ bool StatsMenuCreated::init(int64_t id, model::LeaderboardSection mode, CCSize c
         ),
         [this](APIResult<model::ProfileCreatedSummary> res) {
             if (res.isOk()) m_profile = std::move(res).unwrap();
-
             loadMode(getMode());
         }
     );
@@ -515,17 +546,50 @@ bool StatsMenuCreated::init(int64_t id, model::LeaderboardSection mode, CCSize c
     return true;
 }
 
+void StatsMenuCreated::createInterface() {
+    auto bg = cue::createBackground(
+        { m_mainLayer->getContentWidth() / 2.0f, m_mainLayer->getContentHeight() - m_diffMenu->getScaledContentHeight() - 2.5f },
+        {
+            .opacity = 128,
+            .sidePadding = 0.0f,
+            .verticalPadding = 0.0f,
+            .texture = "black-square.png"_gode,
+            .zOrder = 9,
+            .id = "",
+        }
+    );
+    bg->setAnchorPoint({ 0.0f, 1.0f });
+
+    m_mainLayer->addChildAtPosition(bg, Anchor::TopLeft);
+
+    m_diffPercent = DiffPortionNode::create(m_diffMenu->getDifficulty());
+    m_diffPercent->setAnchorPoint({ 0.0f, 0.5f });
+    m_diffPercent->setPercent(65.0f);
+
+    bg->addChildAtPosition(m_diffPercent, Anchor::Left, { 8.75f, 0.0f });
+
+    auto createdsIcon = CCSprite::createWithSpriteFrameName("GJ_backBtn_001.png");
+    createdsIcon->setAnchorPoint({ 1.0f, 0.5f });
+    createdsIcon->setFlipX(true);
+
+    cue::rescaleToMatch(createdsIcon, 27.5f);
+
+    bg->addChildAtPosition(createdsIcon, Anchor::Right, { -8.75f, 0.0f });
+
+    m_createdsLabel = Label::create(GameToolbox::pointsToString(m_profile->player.allRatings.na.value_or(69420)), "bigFont.fnt");
+    m_createdsLabel->setScale(0.625f);
+    m_createdsLabel->setAnchorPoint({ 1.0f, 0.5f });
+
+    bg->addChildAtPosition(m_createdsLabel, Anchor::Right, { -(createdsIcon->getScaledContentWidth()) - 12.5f, 0.0f });
+}
+
 void StatsMenuCreated::loadMode(model::LeaderboardSection mode) {
     if (!m_profile.has_value()) return;
     StatsMenuBase::loadMode(mode);
 }
 
 void StatsMenuCreated::setupOverall() {
-    m_diffPercent = DiffPortionNode::create(m_diffMenu->getDifficulty());
-    m_diffPercent->setAnchorPoint({ 0.0f, 0.5f });
-    m_diffPercent->setPercent(65.0f);
-
-    m_mainLayer->addChildAtPosition(m_diffPercent, Anchor::Left, { 0.0f, 20.0f });
+    createInterface();
 }
 
 void StatsMenuCreated::setupClassic() {

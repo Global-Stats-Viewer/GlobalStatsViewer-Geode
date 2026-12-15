@@ -71,8 +71,12 @@ namespace gsv::ui {
 
         async::TaskHolder<APIResult<model::ProfileCompletionsSummary>> m_task;
 
+        Label* m_completionsLabel;
+
         DiffPortionNode* m_diffPercent;
         DiffMenu* m_diffMenu;
+
+        void createInterface();
 
     protected:
         void loadMode(model::LeaderboardSection mode) override;
@@ -93,8 +97,12 @@ namespace gsv::ui {
 
         async::TaskHolder<APIResult<model::ProfileCreatedSummary>> m_task;
 
+        Label* m_createdsLabel;
+
         DiffPortionNode* m_diffPercent;
         DiffMenu* m_diffMenu;
+
+        void createInterface();
 
     protected:
         void loadMode(model::LeaderboardSection mode) override;
