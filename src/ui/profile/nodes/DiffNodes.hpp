@@ -16,7 +16,7 @@ using namespace geode::prelude;
 namespace gsv::ui {
     class DiffMenu final : public CCNode {
     public:
-        using DiffMenuCallback = Function<void(model::LevelDifficultyFilter)>;
+        using DiffMenuCallback = Function<void(std::optional<model::LevelDifficultyFilter>)>;
 
         enum class Mode : uint8_t {
             All,
@@ -25,7 +25,7 @@ namespace gsv::ui {
         };
 
     private:
-        model::LevelDifficultyFilter m_diff = model::LevelDifficultyFilter::AnyDemon;
+        std::optional<model::LevelDifficultyFilter> m_diff = model::LevelDifficultyFilter::AnyDemon;
 
         DiffMenuCallback m_callback = nullptr;
         Mode m_mode;
@@ -38,59 +38,7 @@ namespace gsv::ui {
             model::LevelDifficultyFilter diff;
         };
 
-        template <size_t S>
-        void addDiffBtns(CCNode* menu, Mode mode, std::array<DiffData, S> const& array) {
-            m_menus[mode] = menu;
-
-            static auto const createSpr = [](ZStringView data, bool on) {
-                auto spr = CCSprite::createWithSpriteFrameName(data.c_str());
-                if (!on) spr->setColor(cw::colors::gray);
-
-                return spr;
-            };
-
-            for (DiffData const& data : array) {
-                auto const spr = [this, mode, &data]() -> ZStringView {
-                    if (data.sprite.empty()) {
-                        if (data.diff == model::LevelDifficultyFilter::AnyDemon) return (m_mode == Mode::All && mode != Mode::Demons) ? "totalDemons.png"_spr : "diffIcon_06_btn_001.png";
-                    };
-
-                    return data.sprite;
-                }();
-
-                auto toggle = Toggler::create(
-                    createSpr(spr, false),
-                    createSpr(spr, true),
-                    [this, mode, diff = data.diff](Toggler*, bool toggled) {
-                        m_diff = toggled ? diff : model::LevelDifficultyFilter::AnyDemon;
-                        m_callback(diff);
-
-                        if (m_mode == Mode::All && diff == model::LevelDifficultyFilter::AnyDemon) {
-                            for (auto& [d, menu] : m_menus) menu->setVisible(!menu->isVisible());
-
-                            for (auto const& [menuMode, toggles] : m_toggles) {
-                                if (auto const any = toggles.find(model::LevelDifficultyFilter::AnyDemon); any != toggles.end()) any->second->setToggled(menuMode == Mode::Demons);
-                            };
-
-                            return;
-                        };
-
-                        if (toggled) {
-                            for (auto const& [d, t] : m_toggles[mode]) t->setToggled((diff == model::LevelDifficultyFilter::AnyDemon) ? mode == Mode::Demons : diff == d);
-                        };
-                    }
-                );
-                toggle->setScaleMultiplier(1.25f);
-
-                m_toggles[mode][data.diff] = toggle;
-
-                if (data.diff == model::LevelDifficultyFilter::AnyDemon) toggle->setToggled(mode == Mode::Demons);
-
-                menu->addChild(toggle);
-            };
-
-            menu->updateLayout();
-        }
+        void addDiffBtns(CCNode* menu, Mode mode, std::span<const DiffData> array);
 
     protected:
         CCNode* createMenu(Mode mode, std::string id);
@@ -100,7 +48,7 @@ namespace gsv::ui {
     public:
         static DiffMenu* create(float width, Mode mode, DiffMenuCallback callback);
 
-        model::LevelDifficultyFilter getDifficulty() const noexcept;
+        std::optional<model::LevelDifficultyFilter> getDifficulty() const noexcept;
     };
 
     class DiffPortionNode final : public CCNode {

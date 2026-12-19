@@ -29,8 +29,8 @@ bool StatsMenuCreated::init(int64_t id, model::LeaderboardSection mode, CCSize c
     m_diffMenu = DiffMenu::create(
         getContentWidth(),
         DiffMenu::Mode::All,
-        [this](model::LevelDifficultyFilter diff) {
-            m_diffPercent->setDifficulty(diff);
+        [this](std::optional<model::LevelDifficultyFilter> diff) {
+            if (m_diffPercent) m_diffPercent->setDifficulty(diff.value_or(model::LevelDifficultyFilter::AnyDemon));
         }
     );
     m_diffMenu->setID("difficulty-menu");
@@ -57,7 +57,7 @@ void StatsMenuCreated::createInterface() {
 
     m_mainLayer->addChildAtPosition(bg, Anchor::TopLeft);
 
-    m_diffPercent = DiffPortionNode::create(m_diffMenu->getDifficulty());
+    m_diffPercent = DiffPortionNode::create(m_diffMenu->getDifficulty().value_or(model::LevelDifficultyFilter::AnyDemon));
     m_diffPercent->setAnchorPoint({ 0.0f, 0.5f });
     m_diffPercent->setPercent(65.0f);
 

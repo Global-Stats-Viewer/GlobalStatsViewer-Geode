@@ -119,7 +119,71 @@ CCNode* DiffMenu::createMenu(Mode mode, std::string id) {
     return menu;
 }
 
-model::LevelDifficultyFilter DiffMenu::getDifficulty() const noexcept {
+void DiffMenu::addDiffBtns(CCNode* menu, Mode mode, std::span<const DiffData> array) {
+    m_menus[mode] = menu;
+
+    static auto const createSpr = [](ZStringView data, bool on) {
+        auto spr = CCSprite::createWithSpriteFrameName(data.c_str());
+        if (!on) spr->setColor(cw::colors::gray);
+
+        return spr;
+    };
+
+    for (DiffData const& data : array) {
+        auto const spr = [this, mode, &data]() -> ZStringView {
+            if (data.sprite.empty()) {
+                if (data.diff == model::LevelDifficultyFilter::AnyDemon) return (m_mode == Mode::All && mode != Mode::Demons) ? "totalDemons.png"_spr : "diffIcon_06_btn_001.png";
+            };
+
+            return data.sprite;
+        }();
+
+        auto toggle = Toggler::create(
+            createSpr(spr, false),
+            createSpr(spr, true),
+            [this, mode, diff = data.diff](Toggler*, bool toggled) {
+                m_diff = toggled ? std::optional{ diff } : std::nullopt;
+                if (!toggled) m_diff = (m_mode == Mode::All && diff != model::LevelDifficultyFilter::AnyDemon) ? std::optional{ diff } : std::nullopt;
+
+                if (m_mode == Mode::All && diff == model::LevelDifficultyFilter::AnyDemon) {
+                    for (auto& [d, menu] : m_menus) menu->setVisible(!menu->isVisible());
+
+                    for (auto const& [menuMode, toggles] : m_toggles) {
+                        if (auto const any = toggles.find(model::LevelDifficultyFilter::AnyDemon); any != toggles.end()) any->second->setToggled(menuMode == Mode::Demons);
+
+                        if (!m_diff.has_value()) {
+                            for (auto const& [d, toggle] : toggles) {
+                                if (toggle->isToggled()) {
+                                    m_diff = d;
+                                    break;
+                                };
+                            };
+                        };
+                    };
+
+                    return m_callback(m_diff);
+                };
+
+                m_callback(m_diff);
+
+                if (toggled) {
+                    for (auto const& [d, t] : m_toggles[mode]) t->setToggled((diff != model::LevelDifficultyFilter::AnyDemon && d != model::LevelDifficultyFilter::AnyDemon) ? diff == d : mode == Mode::Demons);
+                };
+            }
+        );
+        toggle->setScaleMultiplier(1.25f);
+
+        m_toggles[mode][data.diff] = toggle;
+
+        if (data.diff == model::LevelDifficultyFilter::AnyDemon) toggle->setToggled(mode == Mode::Demons);
+
+        menu->addChild(toggle);
+    };
+
+    menu->updateLayout();
+}
+
+std::optional<model::LevelDifficultyFilter> DiffMenu::getDifficulty() const noexcept {
     return m_diff;
 }
 

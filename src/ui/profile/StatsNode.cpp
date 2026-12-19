@@ -15,18 +15,20 @@ using namespace geode::prelude;
 using namespace gsv::prelude;
 
 std::optional<ZStringView> StatsNode::getSprite(model::LeaderboardStat type) noexcept {
+    using model::LeaderboardStat;
+
     switch (type) {
         default: return std::nullopt;
 
-        case model::LeaderboardStat::Stars: return "particle_47_001.png";
-        case model::LeaderboardStat::Moons: return "particle_208_001.png";
-        case model::LeaderboardStat::SecretCoins: return "particle_311_001.png";
-        case model::LeaderboardStat::UserCoins: return "particle_312_001.png";
-        case model::LeaderboardStat::Diamonds: return "particle_51_001.png";
-        case model::LeaderboardStat::TotalDemons: return "particle_60_001.png";
-        case model::LeaderboardStat::Dailies: return "particle_226_001.png";
-        case model::LeaderboardStat::Weeklies: return "weeklyEmoji.png"_spr;
-        case model::LeaderboardStat::Gauntlets: return "gauntletEmoji.png"_spr;
+        case LeaderboardStat::Stars: return "particle_47_001.png";
+        case LeaderboardStat::Moons: return "particle_208_001.png";
+        case LeaderboardStat::SecretCoins: return "particle_311_001.png";
+        case LeaderboardStat::UserCoins: return "particle_312_001.png";
+        case LeaderboardStat::Diamonds: return "particle_51_001.png";
+        case LeaderboardStat::TotalDemons: return "particle_60_001.png";
+        case LeaderboardStat::Dailies: return "particle_226_001.png";
+        case LeaderboardStat::Weeklies: return "weeklyEmoji.png"_spr;
+        case LeaderboardStat::Gauntlets: return "gauntletEmoji.png"_spr;
     };
 }
 
@@ -75,19 +77,22 @@ bool StatsNode::init(uint64_t amount, model::LeaderboardStat type, CCSize const&
 }
 
 void StatsNode::toggleForMode(model::LeaderboardSection type) {
-    static std::unordered_map<model::LeaderboardStat, model::LeaderboardSection> const types{
-        { model::LeaderboardStat::Stars, model::LeaderboardSection::Classic },
-        { model::LeaderboardStat::Moons, model::LeaderboardSection::Platformer },
-        { model::LeaderboardStat::SecretCoins, model::LeaderboardSection::Overall },
-        { model::LeaderboardStat::UserCoins, model::LeaderboardSection::Overall },
-        { model::LeaderboardStat::Diamonds, model::LeaderboardSection::Overall },
-        { model::LeaderboardStat::TotalDemons, model::LeaderboardSection::Overall },
-        { model::LeaderboardStat::Dailies, model::LeaderboardSection::Classic },
-        { model::LeaderboardStat::Weeklies, model::LeaderboardSection::Classic },
-        { model::LeaderboardStat::Gauntlets, model::LeaderboardSection::Classic },
+    using model::LeaderboardSection;
+    using model::LeaderboardStat;
+
+    static std::unordered_map<LeaderboardStat, model::LeaderboardSection> const types{
+        { LeaderboardStat::Stars, LeaderboardSection::Classic },
+        { LeaderboardStat::Moons, LeaderboardSection::Platformer },
+        { LeaderboardStat::SecretCoins, LeaderboardSection::Overall },
+        { LeaderboardStat::UserCoins, LeaderboardSection::Overall },
+        { LeaderboardStat::Diamonds, LeaderboardSection::Overall },
+        { LeaderboardStat::TotalDemons, LeaderboardSection::Overall },
+        { LeaderboardStat::Dailies, LeaderboardSection::Classic },
+        { LeaderboardStat::Weeklies, LeaderboardSection::Classic },
+        { LeaderboardStat::Gauntlets, LeaderboardSection::Classic },
     };
 
-    if (auto const it = types.find(m_type); it != types.end()) return setVisible((type == model::LeaderboardSection::Overall || it->second == model::LeaderboardSection::Overall) || it->second == type);
+    if (auto const it = types.find(m_type); it != types.end()) return setVisible((type == LeaderboardSection::Overall || it->second == LeaderboardSection::Overall) || it->second == type);
 
     setVisible(false);
 }
