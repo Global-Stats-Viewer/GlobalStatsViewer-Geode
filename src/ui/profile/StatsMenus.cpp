@@ -1,6 +1,5 @@
 #include "StatsMenus.hpp"
 
-#include "DiffNodes.hpp"
 #include "StatsOverviewPage.hpp"
 
 #include <gsv.hpp>

@@ -1,7 +1,8 @@
 #pragma once
 
 #include "StatsNode.hpp"
-#include "DiffNodes.hpp"
+
+#include "nodes/DiffNodes.hpp"
 
 #include <web/API.hpp>
 
