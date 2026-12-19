@@ -1,6 +1,8 @@
 #include "StatsOverviewPage.hpp"
 
-#include "../util.hpp"
+#include "stats/Menus.hpp"
+
+#include <ui/util.hpp>
 
 #include <gsv.hpp>
 
@@ -137,13 +139,13 @@ bool StatsOverviewPage::init(GJUserScore* score, model::ProfileHeader const* hea
 
     auto size = playerNode->getContentHeight() - 10.0f;
 
-    static constexpr auto COUNTRY_FALLBACK = "https://globalstatsviewer.com/assets/flags/badges/xx.png";
+    static constexpr auto COUNTRY_FALLBACK = "https://api.globalstatsviewer.com/v3/images/flags/badges/xx.png";
 
     auto const createCountryBadge = [countryMenu, size](std::optional<model::Country> const& country) -> cw::WebSprite* {
         if (country.has_value()) {
             auto badge = cw::WebSprite::create({ size, size });
 
-            badge->load(fmt::format("https://globalstatsviewer.com/assets/flags/badges/{}.png", string::toLower(country->isoAlpha2.value_or("xx"))), [badge, size](Result<ByteSpan> res) {
+            badge->load(fmt::format("https://api.globalstatsviewer.com/v3/images/flags/badges/{}.png", string::toLower(country->isoAlpha2.value_or("xx"))), [badge, size](Result<ByteSpan> res) {
                 if (res.isErr()) badge->load(COUNTRY_FALLBACK, [badge](auto) { badge->cancelLoad(); });
             });
 
