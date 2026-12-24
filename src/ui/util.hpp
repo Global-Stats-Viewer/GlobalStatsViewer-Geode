@@ -16,6 +16,13 @@ namespace gsv::ui {
     ZStringView getDiffSprite(model::LevelDifficultyFilter diff, bool na = false) noexcept;
     ccColor3B getDiffColor(model::LevelDifficultyFilter diff) noexcept;
 
+    inline constexpr auto getRealDiff(uint8_t gsvDiff) {
+        if (gsvDiff == 10) return GJDifficulty::Demon;
+        if (gsvDiff >= 8) gsvDiff--;
+
+        return (GJDifficulty)(gsvDiff - 1);
+    }
+
     enum class ListPlatform : uint8_t {
         GSV,
         AREDL,

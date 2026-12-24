@@ -8,11 +8,6 @@
 
 #include <Geode/utils/cocos.hpp>
 
-#include <Geode/cocos/base_nodes/CCNode.h>
-#include <Geode/cocos/cocoa/CCGeometry.h>
-
-#include <cstdint>
-
 using namespace geode::prelude;
 
 namespace gsv::model {

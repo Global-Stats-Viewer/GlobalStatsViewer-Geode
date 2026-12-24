@@ -11,11 +11,7 @@
 
 #include <cue/Util.hpp>
 
-#include <Geode/Bindings.hpp>
 #include <Geode/ui/Label.hpp>
-
-#include <Geode/cocos/misc_nodes/CCClippingNode.h>
-#include <Geode/cocos/misc_nodes/CCProgressTimer.h>
 
 #include <rhatt/util/colors.hpp>
 #include <rhatt/util/strings.hpp>

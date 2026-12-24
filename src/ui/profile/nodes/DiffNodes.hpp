@@ -4,9 +4,6 @@
 
 #include <rhatt/util/colors.hpp>
 
-#include <Geode/cocos/base_nodes/CCNode.h>
-#include <Geode/cocos/sprite_nodes/CCSprite.h>
-
 #include <Geode/ui/Toggler.hpp>
 #include <Geode/utils/cocos.hpp>
 #include <Geode/loader/Mod.hpp>

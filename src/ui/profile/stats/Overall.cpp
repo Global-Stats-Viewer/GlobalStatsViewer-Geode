@@ -240,14 +240,7 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
 
         auto const& level = levelIt->second;
 
-        static constexpr auto getRealDiff = [](uint8_t gsvDiff) {
-            if (gsvDiff == 10) return GJDifficulty::Demon;
-            if (gsvDiff >= 8) gsvDiff--;
-
-            return (GJDifficulty)(gsvDiff - 1);
-        };
-
-        auto hardestIcon = GJDifficultySprite::create((int)getRealDiff(static_cast<uint8_t>(level.difficulty.value_or(model::Difficulty::NA))), GJDifficultyName::Short);
+        auto hardestIcon = GJDifficultySprite::create((int)getRealDiff((uint8_t)(level.difficulty.value_or(model::Difficulty::NA))), GJDifficultyName::Short);
         hardestIcon->updateFeatureState((GJFeatureState)level.rating.value_or(model::Rating::None));
 
         cue::rescaleToMatch(hardestIcon, 17.5f);
