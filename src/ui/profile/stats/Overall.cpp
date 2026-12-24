@@ -130,12 +130,11 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
     );
 
     auto clip = CCClippingNode::create(bg);
-    clip->setAnchorPoint({ 0.5f, 0.5f });
     clip->setContentSize(frame->getContentSize());
     clip->setAlphaThreshold(0.0f);
     clip->setZOrder(-1);
 
-    frame->addChildAtPosition(clip, Anchor::Center);
+    frame->addChildAtPosition(clip, Anchor::Center, {}, { 0.5f, 0.5f });
 
     cue::attachBackground(
         clip,
@@ -151,9 +150,9 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
     );
 
     auto overContainer = cue::createBackground(
-        frame->getContentSize() - 8.75f,
+        frame->getContentSize(),
         {
-            .opacity = 165,
+            .opacity = 125,
             .sidePadding = 0.0f,
             .verticalPadding = 0.0f,
             .cornerRoundness = -0.375f,
@@ -184,17 +183,15 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
     auto label = Label::create(std::move(sectionName), "bigFont.fnt");
     label->setID("title-label");
     label->setScale(0.625f);
-    label->setAnchorPoint({ 0.5f, 1.0f });
     label->setColor(labelColor);
 
-    overContainer->addChildAtPosition(label, Anchor::Top, { 0.0f, -4.25f });
+    overContainer->addChildAtPosition(label, Anchor::Top, { 0.0f, -12.5f }, { 0.5f, 1.0f });
 
     auto inner = CCNode::create();
     inner->setID("inner-container");
-    inner->setAnchorPoint({ 0.5f, 0.5f });
     inner->setContentSize({ 225.0f, overContainer->getContentHeight() - 45.0f });
 
-    overContainer->addChildAtPosition(inner, Anchor::Center, { 0.0f, -10.0f });
+    overContainer->addChildAtPosition(inner, Anchor::Center, { 0.0f, -10.0f }, { 0.5f, 0.5f });
 
     auto hardest = [this, mode]() -> std::optional<int64_t> {
         switch (mode) {
@@ -212,15 +209,13 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
 
     auto labelContainer = CCNode::create();
     labelContainer->setID("label-container");
-    labelContainer->setAnchorPoint({ 0.5f, 0.0f });
     labelContainer->setContentWidth(inner->getContentWidth() - 12.5f);
     labelContainer->setLayout(labelLayout);
 
-    inner->addChildAtPosition(labelContainer, Anchor::Bottom, { 0.0f, 2.5f });
+    inner->addChildAtPosition(labelContainer, Anchor::Bottom, { 0.0f, 12.5f }, { 0.5f, 0.0f });
 
     auto hardestLabel = Label::create("No hardest on record", cw::font::geode::bold);
     hardestLabel->setID("hardest-label");
-    hardestLabel->setAnchorPoint({ 0.5f, 0.0f });
     hardestLabel->setLimitLabelWidth(labelContainer->getContentWidth() - 12.5f, 0.675f);
 
     if (levelIt != m_profile->levelData.end()) {
@@ -255,19 +250,17 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
 
         auto hLabel = Label::create("Hardest Level", "bigFont.fnt");
         hLabel->setScale(0.325f);
-        hLabel->setAnchorPoint({ 0.5f, 0.0f });
         hLabel->setOpacity(150);
 
-        inner->addChildAtPosition(hLabel, Anchor::Bottom, { 0.0f, (labelContainer->getScaledContentHeight() * 1.125f) + labelContainer->getPositionY() });
+        inner->addChildAtPosition(hLabel, Anchor::Bottom, { 0.0f, (labelContainer->getScaledContentHeight() * 1.125f) + labelContainer->getPositionY() }, { 0.5f, 0.0f });
 
         auto levelPtsLabel = Label::create(fmt::format("{} Points", GameToolbox::pointsToString(level.points)), cw::font::geode::mono);
         levelPtsLabel->setID("level-points-label");
-        levelPtsLabel->setAnchorPoint({ 0.5f, 0.0f });
         levelPtsLabel->setScale(0.5f);
         levelPtsLabel->setOpacity(225);
         levelPtsLabel->setColor(cw::colors::gray);
 
-        overContainer->addChildAtPosition(levelPtsLabel, Anchor::Bottom, { 0.0f, 5.0f });
+        overContainer->addChildAtPosition(levelPtsLabel, Anchor::Bottom, { 0.0f, 15.0f }, { 0.5f, 0.0f });
     } else {
         labelContainer->addChild(hardestLabel);
         labelContainer->updateLayout();
@@ -285,9 +278,8 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
     auto pointsLabel = Label::create(fmt::format("GSV Points: {}", numToAbbreviatedString(points)), cw::font::geode::regular);
     pointsLabel->setID("points-label");
     pointsLabel->setScale(0.675f);
-    pointsLabel->setAnchorPoint({ 0.0f, 1.0f });
 
-    inner->addChildAtPosition(pointsLabel, Anchor::TopLeft, { 8.75f, -2.5f });
+    inner->addChildAtPosition(pointsLabel, Anchor::TopLeft, { 8.75f, -12.5f }, { 0.0f, 1.0f });
 
     uint64_t rank = [this, mode]() {
         switch (mode) {
@@ -301,9 +293,8 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
     auto rankLabel = Label::create(fmt::format("Rank: #{}", rank), cw::font::geode::bold);
     rankLabel->setID("rank-label");
     rankLabel->setScale(0.75f);
-    rankLabel->setAnchorPoint({ 0.0f, 1.0f });
 
-    inner->addChildAtPosition(rankLabel, Anchor::TopLeft, { 8.75f, -20.0f });
+    inner->addChildAtPosition(rankLabel, Anchor::TopLeft, { 8.75f, -32.5f }, { 0.0f, 1.0f });
 
     if (auto data = getDataForRank(rank); data.has_value()) {
         auto const& obj = (*data).get();
@@ -312,11 +303,10 @@ CCNode* StatsMenuOverall::createScoreFrame(CCSize const& size, model::Leaderboar
 
         auto rankTrophy = CCSprite::createWithSpriteFrameName(obj.sprite.c_str());
         rankTrophy->setID("rank-icon");
-        rankTrophy->setAnchorPoint({ 1.0f, 0.5f });
 
         cue::rescaleToMatch(rankTrophy, 75.0f);
 
-        inner->addChildAtPosition(rankTrophy, Anchor::TopRight, { 0.0f, -20.0f });
+        inner->addChildAtPosition(rankTrophy, Anchor::TopRight, { 0.0f, -32.5f }, { 1.0f, 0.5f });
     };
 
     return frame;
@@ -333,13 +323,10 @@ void StatsMenuOverall::setupOverall() {
     CCSize const size{ (getContentWidth() / 2.0f) - 2.5f, getContentHeight() - m_overviewRow->getParent()->getScaledContentHeight() - 2.5f };
 
     auto classic = createScoreFrame(size, model::LeaderboardSection::Classic);
-    classic->setAnchorPoint({ 0.0f, 0.0f });
-
     auto plat = createScoreFrame(size, model::LeaderboardSection::Platformer);
-    plat->setAnchorPoint({ 1.0f, 0.0f });
 
-    m_mainLayer->addChildAtPosition(classic, Anchor::BottomLeft);
-    m_mainLayer->addChildAtPosition(plat, Anchor::BottomRight);
+    m_mainLayer->addChildAtPosition(classic, Anchor::BottomLeft, {}, { 0.0f, 0.0f });
+    m_mainLayer->addChildAtPosition(plat, Anchor::BottomRight, {}, { 1.0f, 0.0f });
 }
 
 void StatsMenuOverall::setupClassic() {
@@ -348,7 +335,7 @@ void StatsMenuOverall::setupClassic() {
 }
 
 void StatsMenuOverall::setupPlat() {
-    auto plat = createScoreFrame({ getContentWidth(), getContentHeight() - m_overviewRow->getParent()->getScaledContentHeight() - 5.0f }, model::LeaderboardSection::Platformer);
+    auto plat = createScoreFrame({ getContentWidth(), getContentHeight() - m_overviewRow->getParent()->getScaledContentHeight() - 2.5f }, model::LeaderboardSection::Platformer);
     m_mainLayer->addChildAtPosition(plat, Anchor::Bottom);
 }
 
